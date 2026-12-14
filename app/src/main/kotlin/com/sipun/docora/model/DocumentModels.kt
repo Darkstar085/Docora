@@ -80,12 +80,100 @@ data class OpenDocument(
     val path: String,
     val format: String,
     val pages: Int,
-    val sourceUri: Uri? = null
+    val sourceUri: Uri? = null,
+    val sheets: List<String> = emptyList(),
+    val activeSheet: Int = 0
 )
 
-data class SheetCell(val row: Int, val column: Int, val text: String)
+data class SheetColumn(val index: Int, val size: Float)
+
+data class SheetRow(val index: Int, val size: Float)
+
+data class SheetCell(
+    val row: Int,
+    val column: Int,
+    val text: String,
+    val bold: Boolean = false,
+    val italic: Boolean = false,
+    val numeric: Boolean = false,
+    val color: String? = null,
+    val fill: String? = null
+)
+
+data class SpreadsheetViewportData(
+    val sheetName: String,
+    val columns: List<SheetColumn>,
+    val rows: List<SheetRow>,
+    val cells: List<SheetCell>
+)
 
 data class PresentationSlide(val title: String, val paragraphs: List<String>)
+
+data class PdfSearchMatch(val page: Int, val text: String)
+
+data class PdfBookmarkItem(val title: String, val level: Int, val page: Int?)
+
+data class PdfCommentItem(
+    val page: Int,
+    val index: Int,
+    val kind: String,
+    val contents: String
+)
+
+enum class PdfToolMode(val title: String) {
+    NONE(""),
+    EDIT_TEXT("Edit PDF"),
+    COMMENT("Comment"),
+    HIGHLIGHT("Highlight"),
+    DRAW("Draw")
+}
+
+enum class MarkupKind(val label: String, val commandType: String) {
+    HIGHLIGHT("Highlight", "highlight"),
+    UNDERLINE("Underline", "underline"),
+    STRIKEOUT("Strike out", "strikeout"),
+    COPY("Copy", "copy")
+}
+
+enum class CommentPlaceKind(val label: String, val commandType: String) {
+    NOTE("Note", "note"),
+    TEXTBOX("Add text", "page_add_text"),
+    STAMP("Stamp", "stamp")
+}
+
+data class PdfPageSize(val width: Float, val height: Float, val rotation: Int)
+
+data class PdfParagraph(
+    val index: Int,
+    val text: String,
+    val editorText: String,
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float
+)
+
+data class PdfFormOption(
+    val exportValue: String,
+    val label: String
+)
+
+data class PdfFormWidget(
+    val field: String,
+    val kind: String,
+    val page: Int,
+    val rect: List<Float>,
+    val exportValue: String,
+    val on: Boolean,
+    val value: String,
+    val options: List<PdfFormOption>,
+    val readOnly: Boolean,
+    val multiline: Boolean,
+    val password: Boolean,
+    val maxLength: Int?,
+    val editable: Boolean,
+    val multiSelect: Boolean
+)
 
 object SupportedFormatsSpec {
     val openDocumentMimeTypes = arrayOf(

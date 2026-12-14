@@ -1,9 +1,16 @@
 package com.sipun.docora
 
+import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.OpenableColumns
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -12,19 +19,26 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -34,35 +48,85 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import com.sipun.docora.data.DocoraRepository
 import com.sipun.docora.data.FilesPreferences
+import com.sipun.docora.data.PptxSlideDetail
+import com.sipun.docora.engine.DocoraException
 import com.sipun.docora.engine.DocoraSession
+import com.sipun.docora.engine.RenderedPage
 import com.sipun.docora.model.DeviceDocument
 import com.sipun.docora.model.DocCategory
 import com.sipun.docora.model.DocTab
 import com.sipun.docora.model.FileViewMode
 import com.sipun.docora.model.OpenDocument
-import com.sipun.docora.model.PresentationSlide
+import com.sipun.docora.model.PdfBookmarkItem
+import com.sipun.docora.model.PdfCommentItem
+import com.sipun.docora.model.PdfFormOption
+import com.sipun.docora.model.PdfFormWidget
+import com.sipun.docora.model.PdfPageSize
+import com.sipun.docora.model.PdfParagraph
+import com.sipun.docora.model.PdfSearchMatch
 import com.sipun.docora.model.RecentDocument
-import com.sipun.docora.model.SheetCell
 import com.sipun.docora.model.SortOption
 import com.sipun.docora.model.SupportedFormatsSpec
 import com.sipun.docora.model.filterAndSortDocuments
 import com.sipun.docora.ui.components.FloatingPillNavigation
 import com.sipun.docora.ui.components.SettingsPlaceholderDialog
 import com.sipun.docora.ui.screens.DocumentViewerScreen
+import com.sipun.docora.ui.screens.ExcelColorChoices
+import com.sipun.docora.ui.screens.ExcelFilterValue
+import com.sipun.docora.ui.screens.ExcelFindResult
+import com.sipun.docora.ui.screens.ExcelFormatState
+import com.sipun.docora.ui.screens.ExcelFunctionItem
+import com.sipun.docora.ui.screens.ExcelSelectionState
+import com.sipun.docora.ui.screens.ExcelSelectionStats
+import com.sipun.docora.ui.screens.ExcelSheetInfo
+import com.sipun.docora.ui.screens.ExcelViewportState
 import com.sipun.docora.ui.screens.FilesScreen
 import com.sipun.docora.ui.screens.HomeScreen
+import com.sipun.docora.ui.screens.ReadableOutputDialog
 import com.sipun.docora.ui.screens.RecentScreen
+import com.sipun.docora.ui.screens.WordColorChoices
+import com.sipun.docora.ui.screens.WordCommentItem
+import com.sipun.docora.ui.screens.WordFindState
+import com.sipun.docora.ui.screens.WordFormatState
+import com.sipun.docora.ui.screens.WordNavKey
+import com.sipun.docora.ui.screens.WordPageSetup
+import com.sipun.docora.ui.screens.WordReviewState
+import com.sipun.docora.ui.screens.WordSelectionState
+import com.sipun.docora.ui.screens.WordWordCount
+import com.sipun.docora.ui.screens.excelColLetter
+import com.sipun.docora.ui.screens.parseExcelColorChoicesJson
+import com.sipun.docora.ui.screens.parseExcelFilterValuesJson
+import com.sipun.docora.ui.screens.parseExcelFindResultJson
+import com.sipun.docora.ui.screens.parseExcelFormatStateJson
+import com.sipun.docora.ui.screens.parseExcelFunctionsJson
+import com.sipun.docora.ui.screens.parseExcelSelectionJson
+import com.sipun.docora.ui.screens.parseExcelSelectionStatsJson
+import com.sipun.docora.ui.screens.parseExcelSheetInfoJson
+import com.sipun.docora.ui.screens.parseExcelViewportJson
+import com.sipun.docora.ui.screens.parseWordColorChoices
+import com.sipun.docora.ui.screens.parseWordComments
+import com.sipun.docora.ui.screens.parseWordFindState
+import com.sipun.docora.ui.screens.parseWordFormatState
+import com.sipun.docora.ui.screens.parseWordPageSetup
+import com.sipun.docora.ui.screens.parseWordReviewState
+import com.sipun.docora.ui.screens.parseWordSelectionState
+import com.sipun.docora.ui.screens.parseWordWordCount
 import com.sipun.docora.ui.theme.DocoraColors
 import com.sipun.docora.ui.theme.DocoraTheme
+import java.io.File
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
-import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private val engine by lazy { DocoraSession() }
@@ -87,6 +151,23 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private data class PasswordPromptState(
+    val uri: Uri?,
+    val path: String,
+    val name: String,
+    val sizeBytes: Long,
+    val extension: String,
+    val wrongPassword: Boolean = false
+)
+
+private data class ParsedWordDocInfo(
+    val pages: Int,
+    val pageSizes: List<PdfPageSize>,
+    val dirty: Boolean,
+    val canUndo: Boolean,
+    val canRedo: Boolean
+)
+
 @Composable
 private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
     val scope = rememberCoroutineScope()
@@ -107,22 +188,261 @@ private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
     var recentDocs by remember { mutableStateOf(repository.loadRecentDocuments()) }
     var unavailableRecent by remember { mutableStateOf<RecentDocument?>(null) }
     var openError by remember { mutableStateOf<String?>(null) }
+    var commandOutput by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var passwordPrompt by remember { mutableStateOf<PasswordPromptState?>(null) }
 
     var document by remember { mutableStateOf<OpenDocument?>(null) }
-    var bitmap by remember { mutableStateOf<Bitmap?>(null) }
-    var cells by remember { mutableStateOf<List<SheetCell>>(emptyList()) }
-    var slides by remember { mutableStateOf<List<PresentationSlide>>(emptyList()) }
-    var page by remember { mutableIntStateOf(0) }
+    var renderVersion by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
-    var editingCell by remember { mutableStateOf<SheetCell?>(null) }
-    var editCellValue by remember { mutableStateOf("") }
-    var wordText by remember { mutableStateOf("") }
-    var showWordEditor by remember { mutableStateOf(false) }
+
+    var pdfSearchMatches by remember { mutableStateOf<List<PdfSearchMatch>>(emptyList()) }
+    var pdfSearchIndex by remember { mutableIntStateOf(0) }
+    var pdfBookmarks by remember { mutableStateOf<List<PdfBookmarkItem>?>(null) }
+    var pdfComments by remember { mutableStateOf<List<PdfCommentItem>?>(null) }
+    var pdfPageSizes by remember { mutableStateOf<List<PdfPageSize>>(emptyList()) }
+    var pdfParagraphs by remember { mutableStateOf<Map<Int, List<PdfParagraph>>>(emptyMap()) }
+    var pdfFormWidgets by remember { mutableStateOf<List<PdfFormWidget>?>(null) }
+    var readingMode by remember { mutableStateOf("off") }
+
+    var wordPageSizes by remember { mutableStateOf<List<PdfPageSize>>(emptyList()) }
+    var wordEditMode by remember { mutableStateOf(false) }
+    var wordCanUndo by remember { mutableStateOf(false) }
+    var wordCanRedo by remember { mutableStateOf(false) }
+    var wordDirty by remember { mutableStateOf(false) }
+    var wordSelectionState by remember { mutableStateOf(WordSelectionState()) }
+    var wordFormatState by remember { mutableStateOf(WordFormatState()) }
+    var wordPageSetup by remember { mutableStateOf(WordPageSetup()) }
+    var wordColorChoices by remember { mutableStateOf(WordColorChoices()) }
+    var wordReviewState by remember { mutableStateOf(WordReviewState()) }
+    var wordFindState by remember { mutableStateOf(WordFindState()) }
+    var wordTextBefore by remember { mutableStateOf("") }
+    var wordSelectedText by remember { mutableStateOf("") }
+    var wordTextAfter by remember { mutableStateOf("") }
+    var wordIsMobileView by remember { mutableStateOf(false) }
+    var wordIsDarkPage by remember { mutableStateOf(false) }
+    var wordComments by remember { mutableStateOf<List<WordCommentItem>?>(null) }
+    var wordCount by remember { mutableStateOf<WordWordCount?>(null) }
+
+    var excelViewport by remember { mutableStateOf<ExcelViewportState?>(null) }
+    var excelSheetInfo by remember { mutableStateOf(ExcelSheetInfo()) }
+    var excelSelection by remember { mutableStateOf(ExcelSelectionState()) }
+    var excelSelectionStats by remember { mutableStateOf<ExcelSelectionStats?>(null) }
+    var excelFormatState by remember { mutableStateOf(ExcelFormatState()) }
+    var excelColorChoices by remember { mutableStateOf(ExcelColorChoices.default()) }
+    var excelFindResult by remember { mutableStateOf<ExcelFindResult?>(null) }
+    var excelFunctions by remember { mutableStateOf<List<ExcelFunctionItem>>(emptyList()) }
+    var excelFilterDialog by remember { mutableStateOf<Triple<String, Int, List<ExcelFilterValue>>?>(null) }
+    var excelWindow by remember { mutableStateOf(intArrayOf(0, 0, 79, 19)) }
+
+    var richSlides by remember { mutableStateOf<List<PptxSlideDetail>>(emptyList()) }
+
+    var isSpeaking by remember { mutableStateOf(false) }
+    var exportMode by remember { mutableStateOf("copy") }
+
+    val context = LocalContext.current
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    var ttsReady by remember { mutableStateOf(false) }
+    val tts = remember {
+        var instance: TextToSpeech? = null
+        instance = TextToSpeech(context) { initStatus ->
+            if (initStatus == TextToSpeech.SUCCESS) {
+                instance?.language = Locale.getDefault()
+                ttsReady = true
+            }
+        }
+        instance.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {
+                mainHandler.post { isSpeaking = true }
+            }
+
+            override fun onDone(utteranceId: String?) {
+                mainHandler.post { isSpeaking = false }
+            }
+
+            @Deprecated("Deprecated in Java")
+            override fun onError(utteranceId: String?) {
+                mainHandler.post { isSpeaking = false }
+            }
+        })
+        instance
+    }
+    DisposableEffect(tts) {
+        onDispose {
+            tts.stop()
+            tts.shutdown()
+        }
+    }
+
+    fun parseWordDocInfo(raw: String): ParsedWordDocInfo {
+        val obj = JSONObject(raw)
+        val arr = obj.optJSONArray("pageSizes") ?: obj.optJSONArray("pages")
+        val sizes = if (arr != null) {
+            List(arr.length()) { i ->
+                val p = arr.getJSONObject(i)
+                PdfPageSize(
+                    width = p.optDouble("width", 612.0).toFloat(),
+                    height = p.optDouble("height", 792.0).toFloat(),
+                    rotation = 0
+                )
+            }
+        } else emptyList()
+        val count = when {
+            obj.has("pageCount") -> obj.optInt("pageCount", sizes.size.coerceAtLeast(1))
+            sizes.isNotEmpty() && obj.optInt("pages", 0) <= 0 -> sizes.size
+            else -> obj.optInt("pages", sizes.size.coerceAtLeast(1))
+        }
+        return ParsedWordDocInfo(
+            pages = count.coerceAtLeast(1),
+            pageSizes = sizes,
+            dirty = obj.optBoolean("dirty", false),
+            canUndo = obj.optBoolean("canUndo", false),
+            canRedo = obj.optBoolean("canRedo", false)
+        )
+    }
+
+    suspend fun loadPdfPageSizes(): List<PdfPageSize> = withContext(Dispatchers.IO) {
+        val raw = engine.pdfPageSizes()
+        val arr = JSONArray(raw)
+        List(arr.length()) { i ->
+            val o = arr.getJSONObject(i)
+            PdfPageSize(
+                width = o.optDouble("width", 595.0).toFloat(),
+                height = o.optDouble("height", 842.0).toFloat(),
+                rotation = o.optInt("rotation", 0)
+            )
+        }
+    }
+
+    suspend fun fetchPdfParagraphs(pageOneBased: Int): List<PdfParagraph> = withContext(Dispatchers.IO) {
+        val raw = engine.execute(
+            "text_paragraphs",
+            JSONObject().put("page", pageOneBased).toString()
+        )
+        val arr = JSONObject(raw).optJSONArray("paragraphs") ?: return@withContext emptyList()
+        List(arr.length()) { i ->
+            val o = arr.getJSONObject(i)
+            val rect = o.optJSONArray("rect")
+            val left = rect?.optDouble(0, 0.0)?.toFloat() ?: 0f
+            val top = rect?.optDouble(1, 0.0)?.toFloat() ?: 0f
+            val right = rect?.optDouble(2, 0.0)?.toFloat() ?: 0f
+            val bottom = rect?.optDouble(3, 0.0)?.toFloat() ?: 0f
+            PdfParagraph(
+                index = o.optInt("paragraph", i + 1),
+                text = o.optString("text"),
+                editorText = o.optString("editor_text", o.optString("text")),
+                left = left,
+                top = top,
+                right = right,
+                bottom = bottom
+            )
+        }
+    }
+
+    suspend fun syncWordState(refreshPages: Boolean = false, refreshRender: Boolean = false) {
+        val snapshot = withContext(Dispatchers.IO) {
+            val sel = parseWordSelectionState(engine.wordSelectionView())
+            val fmt = parseWordFormatState(engine.wordFormatState())
+            val rev = parseWordReviewState(engine.wordReviewState())
+            val setup = parseWordPageSetup(engine.wordPageSetup())
+            val around = JSONObject(engine.wordTextAround(48u, 48u))
+            val info = if (refreshPages) parseWordDocInfo(engine.documentInfo()) else null
+            listOf(sel, fmt, rev, setup, around, info)
+        }
+        wordSelectionState = snapshot[0] as WordSelectionState
+        wordFormatState = snapshot[1] as WordFormatState
+        wordReviewState = snapshot[2] as WordReviewState
+        wordPageSetup = snapshot[3] as WordPageSetup
+        val around = snapshot[4] as JSONObject
+        wordTextBefore = around.optString("before", "")
+        wordSelectedText = around.optString("selected", "")
+        wordTextAfter = around.optString("after", "")
+        val info = snapshot[5] as ParsedWordDocInfo?
+        if (info != null) {
+            wordPageSizes = info.pageSizes
+            wordDirty = info.dirty
+            wordCanUndo = info.canUndo
+            wordCanRedo = info.canRedo
+            document = document?.copy(pages = info.pages)
+        }
+        if (refreshRender) {
+            renderVersion++
+        }
+    }
+
+    suspend fun syncExcelState(refreshViewport: Boolean = true, window: IntArray = excelWindow) {
+        val result = withContext(Dispatchers.IO) {
+            val info = parseExcelSheetInfoJson(engine.sheetInfo())
+            val sel = parseExcelSelectionJson(engine.sheetSelection())
+            val stats = runCatching { parseExcelSelectionStatsJson(engine.sheetSelectionStats()) }.getOrNull()
+            val fmt = runCatching { parseExcelFormatStateJson(engine.sheetCellFormat()) }.getOrDefault(ExcelFormatState())
+            val vp = if (refreshViewport) {
+                parseExcelViewportJson(
+                    engine.spreadsheetViewport(
+                        window[0].coerceAtLeast(0).toUInt(),
+                        window[1].coerceAtLeast(0).toUInt(),
+                        window[2].coerceAtLeast(window[0]).toUInt(),
+                        window[3].coerceAtLeast(window[1]).toUInt()
+                    )
+                )
+            } else null
+            listOf(info, sel, stats, fmt, vp)
+        }
+        val info = result[0] as ExcelSheetInfo
+        excelSheetInfo = info
+        excelSelection = result[1] as ExcelSelectionState
+        excelSelectionStats = result[2] as ExcelSelectionStats?
+        excelFormatState = result[3] as ExcelFormatState
+        val vp = result[4] as ExcelViewportState?
+        if (vp != null) {
+            excelViewport = vp
+        }
+        document = document?.copy(
+            activeSheet = info.activeSheet,
+            sheets = info.sheets.filter { !it.hidden }.map { it.name }
+        )
+    }
+
+    fun clearOpenDocumentState() {
+        tts.stop()
+        isSpeaking = false
+        document = null
+        richSlides = emptyList()
+        pdfPageSizes = emptyList()
+        pdfParagraphs = emptyMap()
+        pdfFormWidgets = null
+        wordPageSizes = emptyList()
+        wordEditMode = false
+        wordIsMobileView = false
+        wordIsDarkPage = false
+        wordDirty = false
+        wordCanUndo = false
+        wordCanRedo = false
+        wordFindState = WordFindState()
+        wordComments = null
+        wordCount = null
+        excelViewport = null
+        excelSheetInfo = ExcelSheetInfo()
+        excelSelection = ExcelSelectionState()
+        excelSelectionStats = null
+        excelFindResult = null
+        excelFilterDialog = null
+    }
 
     val filesListState = rememberLazyListState()
     val filesGridState = rememberLazyGridState()
     val recentListState = rememberLazyListState()
+
+    val view = LocalView.current
+    val isDarkViewer = document?.format == "spreadsheet" || (document?.format == "word" && wordIsDarkPage)
+    SideEffect {
+        val window = (view.context as? Activity)?.window
+        if (window != null) {
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !isDarkViewer
+            controller.isAppearanceLightNavigationBars = !isDarkViewer
+        }
+    }
 
     fun refreshLibrary() {
         scope.launch {
@@ -144,48 +464,129 @@ private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
         refreshLibrary()
     }
 
-    fun openUri(uri: Uri) {
+    fun openCopiedDocument(
+        uri: Uri?,
+        path: String,
+        name: String,
+        sizeBytes: Long,
+        ext: String,
+        password: String?
+    ) {
         scope.launch {
             busy = true
             try {
-                withContext(Dispatchers.IO) { repository.tryPersistDocumentPermission(uri) }
-                val copied = withContext(Dispatchers.IO) { repository.copyDocument(uri) }
-                val ext = copied.name.substringAfterLast('.', "").lowercase(Locale.ROOT)
-                val (format, pageCount) = if (ext == "pptx") {
-                    slides = withContext(Dispatchers.IO) { repository.readPresentation(copied.file) }
-                    "presentation" to slides.size
-                } else {
-                    slides = emptyList()
-                    val info = withContext(Dispatchers.IO) {
-                        JSONObject(engine.open(copied.file.absolutePath))
+                var parsedWord: ParsedWordDocInfo? = null
+                val openedDoc = if (ext == "pptx") {
+                    val loadedSlides = withContext(Dispatchers.IO) {
+                        repository.readRichPresentation(File(path))
                     }
-                    info.optString("format") to info.optInt("pages")
-                }
-                document = OpenDocument(copied.name, copied.file.absolutePath, format, pageCount, uri)
-                page = 0
-                bitmap = null
-                cells = emptyList()
-                status = "Opened ${copied.name}"
-
-                val category = DocCategory.fromExtension(ext) ?: when (format) {
-                    "pdf" -> DocCategory.PDF
-                    "presentation" -> DocCategory.PRESENTATION
-                    "spreadsheet" -> DocCategory.SPREADSHEET
-                    else -> DocCategory.WORD
-                }
-                recentDocs = withContext(Dispatchers.IO) {
-                    repository.addRecentDocument(
-                        RecentDocument(
-                            uriString = uri.toString(),
-                            name = copied.name,
-                            extension = ext,
-                            category = category,
-                            sizeBytes = copied.sizeBytes,
-                            lastOpenedMillis = System.currentTimeMillis()
-                        )
+                    richSlides = loadedSlides
+                    OpenDocument(name, path, "presentation", loadedSlides.size, uri)
+                } else {
+                    richSlides = emptyList()
+                    val raw = withContext(Dispatchers.IO) {
+                        engine.openWithPassword(path, password)
+                    }
+                    val info = JSONObject(raw)
+                    val format = info.optString("format")
+                    val sheetsArray = info.optJSONArray("sheets")
+                    val sheetNames = if (sheetsArray != null) {
+                        List(sheetsArray.length()) { i -> sheetsArray.optString(i) }
+                    } else emptyList()
+                    if (format == "word") {
+                        parsedWord = parseWordDocInfo(raw)
+                    }
+                    OpenDocument(
+                        name = name,
+                        path = path,
+                        format = format,
+                        pages = parsedWord?.pages ?: info.optInt("pages"),
+                        sourceUri = uri,
+                        sheets = sheetNames,
+                        activeSheet = info.optInt("activeSheet", 0)
                     )
                 }
+
+                passwordPrompt = null
+                document = openedDoc
+                pdfSearchMatches = emptyList()
+                pdfSearchIndex = 0
+                pdfBookmarks = null
+                pdfComments = null
+                pdfParagraphs = emptyMap()
+                pdfFormWidgets = null
+                readingMode = "off"
+                wordEditMode = false
+                wordIsMobileView = false
+                wordIsDarkPage = false
+                wordFindState = WordFindState()
+                wordComments = null
+                wordCount = null
+                excelViewport = null
+                excelFindResult = null
+                excelFilterDialog = null
+                excelWindow = intArrayOf(0, 0, 79, 19)
+
+                when (openedDoc.format) {
+                    "pdf" -> pdfPageSizes = loadPdfPageSizes()
+                    "word" -> {
+                        pdfPageSizes = emptyList()
+                        wordPageSizes = parsedWord?.pageSizes.orEmpty()
+                        wordDirty = parsedWord?.dirty ?: false
+                        wordCanUndo = parsedWord?.canUndo ?: false
+                        wordCanRedo = parsedWord?.canRedo ?: false
+                        wordColorChoices = withContext(Dispatchers.IO) {
+                            runCatching { parseWordColorChoices(engine.wordColorChoices()) }
+                                .getOrDefault(WordColorChoices())
+                        }
+                        syncWordState(refreshPages = false, refreshRender = false)
+                    }
+                    "spreadsheet" -> {
+                        pdfPageSizes = emptyList()
+                        excelColorChoices = withContext(Dispatchers.IO) {
+                            runCatching { parseExcelColorChoicesJson(engine.sheetColorChoices()) }
+                                .getOrDefault(ExcelColorChoices.default())
+                        }
+                        excelFunctions = withContext(Dispatchers.IO) {
+                            runCatching { parseExcelFunctionsJson(engine.execute("formulas.functions", "{}")) }
+                                .getOrDefault(emptyList())
+                        }
+                        syncExcelState(refreshViewport = true)
+                    }
+                    else -> pdfPageSizes = emptyList()
+                }
+
+                tts.stop()
+                isSpeaking = false
+                renderVersion++
+                status = "Opened $name"
+
+                if (uri != null) {
+                    val category = DocCategory.fromExtension(ext) ?: when (openedDoc.format) {
+                        "pdf" -> DocCategory.PDF
+                        "presentation" -> DocCategory.PRESENTATION
+                        "spreadsheet" -> DocCategory.SPREADSHEET
+                        else -> DocCategory.WORD
+                    }
+                    recentDocs = withContext(Dispatchers.IO) {
+                        repository.addRecentDocument(
+                            RecentDocument(
+                                uriString = uri.toString(),
+                                name = name,
+                                extension = ext,
+                                category = category,
+                                sizeBytes = sizeBytes,
+                                lastOpenedMillis = System.currentTimeMillis()
+                            )
+                        )
+                    }
+                }
+            } catch (_: DocoraException.NeedsPassword) {
+                passwordPrompt = PasswordPromptState(uri, path, name, sizeBytes, ext, wrongPassword = false)
+            } catch (_: DocoraException.WrongPassword) {
+                passwordPrompt = PasswordPromptState(uri, path, name, sizeBytes, ext, wrongPassword = true)
             } catch (error: Exception) {
+                passwordPrompt = null
                 document = null
                 openError = error.message ?: "Unable to open this document."
             } finally {
@@ -194,12 +595,27 @@ private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
         }
     }
 
+    fun openUri(uri: Uri) {
+        scope.launch {
+            busy = true
+            try {
+                withContext(Dispatchers.IO) { repository.tryPersistDocumentPermission(uri) }
+                val copied = withContext(Dispatchers.IO) { repository.copyDocument(uri) }
+                val ext = copied.name.substringAfterLast('.', "").lowercase(Locale.ROOT)
+                busy = false
+                openCopiedDocument(uri, copied.file.absolutePath, copied.name, copied.sizeBytes, ext, null)
+            } catch (error: Exception) {
+                busy = false
+                document = null
+                openError = error.message ?: "Unable to open this document."
+            }
+        }
+    }
+
     val openDocumentLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
-        if (uri != null) {
-            openUri(uri)
-        }
+        if (uri != null) openUri(uri)
     }
 
     val addFolderLauncher = rememberLauncherForActivityResult(
@@ -212,54 +628,104 @@ private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
         }
     }
 
-    val context = androidx.compose.ui.platform.LocalContext.current
     val exportDocumentLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("*/*")
     ) { uri ->
         val current = document
+        val mode = exportMode
+        exportMode = "copy"
         if (uri != null && current != null) {
             scope.launch {
                 busy = true
                 try {
                     withContext(Dispatchers.IO) {
+                        val outputName = context.contentResolver.query(
+                            uri,
+                            arrayOf(OpenableColumns.DISPLAY_NAME),
+                            null,
+                            null,
+                            null
+                        )?.use { cursor ->
+                            if (cursor.moveToFirst()) {
+                                val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                                if (index >= 0) cursor.getString(index) else null
+                            } else null
+                        }
+                        val extension = (outputName ?: current.name).substringAfterLast('.', "")
+                            .lowercase(Locale.ROOT)
+                            .takeIf { it.matches(Regex("[a-z0-9]{1,10}")) } ?: "bin"
+
                         context.contentResolver.openOutputStream(uri, "wt")?.use { output ->
-                            if (current.format == "presentation") {
-                                File(current.path).inputStream().use { it.copyTo(output) }
-                            } else {
-                                val extension = current.name.substringAfterLast('.', "")
-                                    .takeIf { it.matches(Regex("[A-Za-z0-9]{1,10}")) } ?: "bin"
-                                val temporary = File.createTempFile("docora-export-", ".$extension", context.cacheDir)
-                                try {
-                                    engine.save(temporary.absolutePath)
-                                    temporary.inputStream().use { it.copyTo(output) }
-                                } finally {
-                                    temporary.delete()
+                            when {
+                                current.format == "presentation" -> {
+                                    if (extension == "pdf") {
+                                        repository.exportPresentationToPdf(richSlides, output)
+                                    } else {
+                                        File(current.path).inputStream().use { it.copyTo(output) }
+                                    }
+                                }
+                                current.format == "word" -> {
+                                    val bytes = engine.wordExportBytes("export.$extension")
+                                    output.write(bytes)
+                                }
+                                current.format == "spreadsheet" && extension == "pdf" -> {
+                                    val args = if (mode == "sheet_pdf_fit") """{"fitToPage":true}""" else "{}"
+                                    output.write(engine.sheetExportPdfBytes(args))
+                                }
+                                else -> {
+                                    val targetExt = when {
+                                        mode.startsWith("office:") -> mode.removePrefix("office:")
+                                        mode.startsWith("extract:") -> "pdf"
+                                        else -> extension
+                                    }
+                                    val temporary = File.createTempFile("docora-export-", ".$targetExt", context.cacheDir)
+                                    try {
+                                        when {
+                                            mode == "compress" -> {
+                                                engine.execute(
+                                                    "doc_reduce",
+                                                    JSONObject().put("path", temporary.absolutePath).toString()
+                                                )
+                                            }
+                                            mode.startsWith("office:") -> {
+                                                engine.execute(
+                                                    "doc_export_office",
+                                                    JSONObject().put("path", temporary.absolutePath).toString()
+                                                )
+                                            }
+                                            mode.startsWith("extract:") -> {
+                                                val page = mode.removePrefix("extract:").toIntOrNull() ?: 1
+                                                engine.execute(
+                                                    "page_extract",
+                                                    JSONObject()
+                                                        .put("pages", JSONArray().put(page))
+                                                        .put("out", temporary.absolutePath)
+                                                        .put("open", false)
+                                                        .toString()
+                                                )
+                                            }
+                                            else -> engine.save(temporary.absolutePath)
+                                        }
+                                        temporary.inputStream().use { it.copyTo(output) }
+                                    } finally {
+                                        temporary.delete()
+                                    }
                                 }
                             }
                         } ?: error("Unable to write to the selected location.")
                     }
-                    status = "Saved a copy."
+                    status = when {
+                        mode == "compress" -> "Compressed PDF saved."
+                        mode.startsWith("office:") -> "Exported to .${mode.removePrefix("office:")}"
+                        mode.startsWith("extract:") -> "Extracted page saved."
+                        else -> "Saved a copy."
+                    }
                 } catch (error: Exception) {
                     status = error.message ?: "Unable to save the document."
                 } finally {
                     busy = false
                 }
             }
-        }
-    }
-
-    LaunchedEffect(document?.path, page) {
-        val current = document ?: return@LaunchedEffect
-        if (current.format == "pdf" || current.format == "word") {
-            bitmap = withContext(Dispatchers.IO) {
-                runCatching { engine.renderPage(page.toUInt(), 1.35f).toBitmap() }.getOrNull()
-            }
-        }
-    }
-
-    LaunchedEffect(document?.path, document?.format) {
-        if (document?.format == "spreadsheet") {
-            cells = withContext(Dispatchers.IO) { repository.readCells(engine) }
         }
     }
 
@@ -278,17 +744,16 @@ private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
         repository.saveFilesPreferences(FilesPreferences(newSort, newFilter, newViewMode))
     }
 
-    BackHandler(enabled = showSettings || unavailableRecent != null || openError != null || document != null || selectedTab != DocTab.HOME) {
+    BackHandler(
+        enabled = showSettings || unavailableRecent != null || openError != null ||
+            passwordPrompt != null || document != null || selectedTab != DocTab.HOME
+    ) {
         when {
             showSettings -> showSettings = false
             unavailableRecent != null -> unavailableRecent = null
             openError != null -> openError = null
-            document != null -> {
-                document = null
-                bitmap = null
-                cells = emptyList()
-                slides = emptyList()
-            }
+            passwordPrompt != null -> passwordPrompt = null
+            document != null -> clearOpenDocumentState()
             selectedTab != DocTab.HOME -> selectedTab = DocTab.HOME
         }
     }
@@ -297,85 +762,44 @@ private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
     if (currentDocument != null) {
         DocumentViewerScreen(
             document = currentDocument,
-            page = page,
-            bitmap = bitmap,
-            cells = cells,
-            slides = slides,
+            renderVersion = renderVersion,
             busy = busy,
             status = status,
-            editingCell = editingCell,
-            editCellValue = editCellValue,
-            showWordEditor = showWordEditor,
-            wordText = wordText,
-            cellReference = repository::cellReference,
-            onBack = {
-                document = null
-                bitmap = null
-                cells = emptyList()
-                slides = emptyList()
-            },
-            onPreviousPage = { page = (page - 1).coerceAtLeast(0) },
-            onNextPage = { page = (page + 1).coerceAtMost((currentDocument.pages - 1).coerceAtLeast(0)) },
-            onOpenWordEditor = { showWordEditor = true },
-            onDismissWordEditor = { showWordEditor = false },
-            onWordTextChange = { wordText = it },
-            onInsertWordText = {
-                scope.launch {
-                    busy = true
-                    try {
-                        withContext(Dispatchers.IO) {
-                            engine.execute("text.insert", JSONObject().put("text", wordText).toString())
-                        }
-                        bitmap = withContext(Dispatchers.IO) {
-                            engine.renderPage(page.toUInt(), 1.35f).toBitmap()
-                        }
-                        wordText = ""
-                        showWordEditor = false
-                        status = "Text inserted"
-                    } catch (error: Exception) {
-                        status = error.message ?: "Unable to insert text"
-                    } finally {
-                        busy = false
-                    }
+            isSpeaking = isSpeaking,
+            renderPage = { pageIndex, scale ->
+                withContext(Dispatchers.IO) {
+                    runCatching { engine.renderPage(pageIndex.toUInt(), scale).toBitmap() }
+                        .onFailure { Log.w("DocoraRender", "renderPage($pageIndex, $scale) failed", it) }
+                        .getOrNull()
                 }
             },
-            onSelectCell = { cell ->
-                editingCell = cell
-                editCellValue = cell.text
+            onBack = { clearOpenDocumentState() },
+            onShare = {
+                currentDocument.sourceUri?.let { repository.shareUri(it, currentDocument.name) }
+                    ?: run { status = "Save a copy first to share this document." }
             },
-            onDismissCellEditor = { editingCell = null },
-            onEditCellValueChange = { editCellValue = it },
-            onApplyCellEdit = {
-                val selected = editingCell ?: return@DocumentViewerScreen
-                scope.launch {
-                    busy = true
-                    try {
-                        val args = JSONObject()
-                            .put("cell", repository.cellReference(selected.row, selected.column))
-                            .put("input", editCellValue)
-                            .toString()
-                        withContext(Dispatchers.IO) { engine.execute("cell.set", args) }
-                        cells = withContext(Dispatchers.IO) { repository.readCells(engine) }
-                        editingCell = null
-                        status = "Cell updated"
-                    } catch (error: Exception) {
-                        status = error.message ?: "Unable to update cell"
-                    } finally {
-                        busy = false
-                    }
-                }
+            onSaveCopy = {
+                exportMode = "copy"
+                exportDocumentLauncher.launch(currentDocument.name)
             },
-            onSaveCopy = { exportDocumentLauncher.launch(currentDocument.name) },
+            onSaveAsFormat = { extension ->
+                exportMode = "copy"
+                val baseName = currentDocument.name.substringBeforeLast('.', currentDocument.name)
+                exportDocumentLauncher.launch("$baseName.$extension")
+            },
             onRefresh = {
                 scope.launch {
                     busy = true
                     try {
                         when (currentDocument.format) {
-                            "spreadsheet" -> cells = withContext(Dispatchers.IO) { repository.readCells(engine) }
-                            "presentation" -> status = "PowerPoint preview is read-only"
-                            else -> bitmap = withContext(Dispatchers.IO) {
-                                engine.renderPage(page.toUInt(), 1.35f).toBitmap()
+                            "spreadsheet" -> syncExcelState(refreshViewport = true)
+                            "presentation" -> {
+                                richSlides = withContext(Dispatchers.IO) {
+                                    repository.readRichPresentation(File(currentDocument.path))
+                                }
                             }
+                            "word" -> syncWordState(refreshPages = true, refreshRender = true)
+                            else -> renderVersion++
                         }
                         status = "Document refreshed"
                     } catch (error: Exception) {
@@ -384,7 +808,1332 @@ private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
                         busy = false
                     }
                 }
-            }
+            },
+            onToggleReadAloud = { pageOneBased ->
+                if (isSpeaking) {
+                    tts.stop()
+                    isSpeaking = false
+                    status = "Stopped reading aloud"
+                } else {
+                    scope.launch {
+                        try {
+                            val text = withContext(Dispatchers.IO) {
+                                when (currentDocument.format) {
+                                    "word" -> engine.wordPlainText()
+                                    "presentation" -> {
+                                        val s = richSlides.getOrNull(pageOneBased - 1)
+                                        if (s == null) ""
+                                        else buildString {
+                                            if (s.title.isNotBlank()) append(s.title).append(". ")
+                                            if (s.subtitle.isNotBlank()) append(s.subtitle).append(". ")
+                                            s.flatParagraphs.forEach { append(it).append(". ") }
+                                            if (isBlank() && s.speakerNotes.isNotBlank()) append(s.speakerNotes)
+                                        }
+                                    }
+                                    else -> engine.pdfPlainText((pageOneBased - 1).coerceAtLeast(0).toUInt())
+                                }
+                            }.trim()
+                            if (text.isEmpty()) {
+                                status = "No selectable text found to read aloud"
+                            } else if (!ttsReady) {
+                                status = "Speech engine is initializing..."
+                            } else {
+                                isSpeaking = true
+                                tts.speak(text.take(3900), TextToSpeech.QUEUE_FLUSH, null, "docora-read-$pageOneBased")
+                                status = when (currentDocument.format) {
+                                    "word" -> "Reading document aloud"
+                                    "presentation" -> "Reading slide $pageOneBased aloud"
+                                    else -> "Reading page $pageOneBased aloud"
+                                }
+                            }
+                        } catch (error: Exception) {
+                            isSpeaking = false
+                            status = error.message ?: "Unable to read aloud"
+                        }
+                    }
+                }
+            },
+            onRunEngineCommand = { command, arguments ->
+                scope.launch {
+                    busy = true
+                    try {
+                        if (command == "ocr_recognize") {
+                            val ocrCheck = withContext(Dispatchers.IO) {
+                                JSONObject(engine.execute("ocr_status", "{}"))
+                            }
+                            if (!ocrCheck.optBoolean("available", false)) {
+                                commandOutput = "OCR Unavailable" to
+                                    "On-device OCR models are not installed in this build. You can still extract selectable text using 'Extract page text'."
+                                return@launch
+                            }
+                        }
+                        val result = withContext(Dispatchers.IO) {
+                            when (command) {
+                                "pdf_outline" -> engine.pdfOutline()
+                                "pdf_comments" -> engine.pdfComments()
+                                "document_info" -> engine.documentInfo()
+                                else -> engine.execute(command, arguments)
+                            }
+                        }
+                        if (command !in setOf("pdf_outline", "pdf_comments", "document_info", "text_find", "text_extract", "text_word_count", "sign_list", "doc_audit_redactions")) {
+                            pdfParagraphs = emptyMap()
+                            renderVersion++
+                        }
+
+                        when (command) {
+                            "text_find" -> {
+                                val obj = JSONObject(result)
+                                val arr = obj.optJSONArray("matches")
+                                val parsed = if (arr != null) {
+                                    List(arr.length()) { i ->
+                                        val m = arr.getJSONObject(i)
+                                        PdfSearchMatch(m.optInt("page", 1), m.optString("text"))
+                                    }
+                                } else emptyList()
+                                pdfSearchMatches = parsed
+                                pdfSearchIndex = 0
+                                status = if (parsed.isEmpty()) "No matches found" else "Found ${parsed.size} matches"
+                            }
+                            "text_extract" -> {
+                                val obj = JSONObject(result)
+                                val pagesArr = obj.optJSONArray("pages")
+                                val extracted = buildString {
+                                    if (pagesArr != null) {
+                                        for (i in 0 until pagesArr.length()) {
+                                            val p = pagesArr.getJSONObject(i)
+                                            val text = p.optString("text").trim()
+                                            if (text.isNotEmpty()) {
+                                                if (isNotEmpty()) append("\n\n")
+                                                append("Page ${p.optInt("page", i + 1)}:\n").append(text)
+                                            }
+                                        }
+                                    }
+                                }.ifBlank { "No selectable text found on this page (it may be a scanned image)." }
+                                commandOutput = "Extracted page text" to extracted
+                                status = "Text extracted"
+                            }
+                            "text_word_count" -> {
+                                val obj = JSONObject(result)
+                                val total = obj.optJSONObject("total")
+                                val words = total?.optInt("words", 0) ?: 0
+                                val chars = total?.optInt("characters", 0) ?: 0
+                                val noSpaces = total?.optInt("characters_without_spaces", 0) ?: 0
+                                commandOutput = "Word count" to
+                                    "Words: $words\nCharacters (with spaces): $chars\nCharacters (no spaces): $noSpaces"
+                                status = "$words words"
+                            }
+                            "sign_list" -> {
+                                val obj = JSONObject(result)
+                                val sigs = obj.optJSONArray("signatures")
+                                val summary = if (sigs == null || sigs.length() == 0) {
+                                    "No digital signatures found in this document."
+                                } else {
+                                    buildString {
+                                        for (i in 0 until sigs.length()) {
+                                            val s = sigs.getJSONObject(i)
+                                            append("${i + 1}. ${s.optString("signer", "Signer")} — ${s.optString("status", "Signed")}\n")
+                                        }
+                                    }.trim()
+                                }
+                                commandOutput = "Document signatures" to summary
+                                status = "Signature check complete"
+                            }
+                            "doc_audit_redactions" -> {
+                                commandOutput = "Redaction audit" to result
+                                status = "Audit complete"
+                            }
+                            "sign_id_create" -> {
+                                status = "Digital ID created"
+                            }
+                            "sign_document" -> {
+                                val outPath = runCatching { JSONObject(arguments).optString("out") }.getOrNull()
+                                commandOutput = "PDF signed" to if (!outPath.isNullOrBlank()) {
+                                    "Signed PDF saved to:\n$outPath"
+                                } else "Document signed."
+                                status = "PDF signed"
+                            }
+                            "ocr_recognize" -> {
+                                commandOutput = "OCR result" to result.ifBlank { "OCR complete." }
+                                status = "OCR complete"
+                            }
+                            else -> status = "$command complete"
+                        }
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to run $command"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            pdfSearchMatches = pdfSearchMatches,
+            pdfSearchIndex = pdfSearchIndex,
+            pdfBookmarks = pdfBookmarks,
+            pdfComments = pdfComments,
+            pdfPageSizes = pdfPageSizes,
+            pdfParagraphs = pdfParagraphs,
+            pdfFormWidgets = pdfFormWidgets,
+            readingMode = readingMode,
+            onLoadPdfParagraphs = { pageOneBased ->
+                scope.launch {
+                    runCatching { fetchPdfParagraphs(pageOneBased) }
+                        .onSuccess { list -> pdfParagraphs = pdfParagraphs + (pageOneBased to list) }
+                }
+            },
+            onSelectDragPdf = { pageZeroBased, sx, sy, ex, ey ->
+                withContext(Dispatchers.IO) {
+                    val raw = engine.pdfSelectDrag(pageZeroBased.toUInt(), sx, sy, ex, ey)
+                    if (raw == "null" || raw.isBlank()) null
+                    else {
+                        val obj = JSONObject(raw)
+                        val text = obj.optString("text", "")
+                        val arr = obj.optJSONArray("rects")
+                        val rects = if (arr != null) {
+                            List(arr.length()) { i -> arr.optDouble(i, 0.0).toFloat() }
+                        } else emptyList()
+                        text to rects
+                    }
+                }
+            },
+            onEditPdfParagraph = { pageOneBased, paragraph, newText ->
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) {
+                            engine.execute(
+                                "text_edit",
+                                JSONObject()
+                                    .put("page", pageOneBased)
+                                    .put("paragraph", paragraph.index)
+                                    .put("text", newText)
+                                    .toString()
+                            )
+                        }
+                        val reloaded = runCatching { fetchPdfParagraphs(pageOneBased) }.getOrNull()
+                        pdfParagraphs = if (reloaded != null) pdfParagraphs + (pageOneBased to reloaded) else pdfParagraphs - pageOneBased
+                        renderVersion++
+                        status = "Updated paragraph on page $pageOneBased"
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to edit paragraph"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onAddPdfTextAt = { pageOneBased, x, y, text ->
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) {
+                            engine.execute(
+                                "page_add_text",
+                                JSONObject()
+                                    .put("page", pageOneBased)
+                                    .put("at", JSONArray().put(x.toDouble()).put(y.toDouble()))
+                                    .put("text", text)
+                                    .toString()
+                            )
+                        }
+                        val reloaded = runCatching { fetchPdfParagraphs(pageOneBased) }.getOrNull()
+                        pdfParagraphs = if (reloaded != null) pdfParagraphs + (pageOneBased to reloaded) else pdfParagraphs - pageOneBased
+                        renderVersion++
+                        status = "Added text on page $pageOneBased"
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to add text"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onAddPdfNoteAt = { pageOneBased, x, y, note ->
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) {
+                            engine.execute(
+                                "comment_add",
+                                JSONObject()
+                                    .put("page", pageOneBased)
+                                    .put("type", "note")
+                                    .put("at", JSONArray().put(x.toDouble()).put(y.toDouble()))
+                                    .put("contents", note)
+                                    .toString()
+                            )
+                        }
+                        renderVersion++
+                        status = "Note added on page $pageOneBased"
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to add note"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onAddPdfStampAt = { pageOneBased, x, y, stamp ->
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) {
+                            engine.execute(
+                                "comment_add",
+                                JSONObject()
+                                    .put("page", pageOneBased)
+                                    .put("type", "stamp")
+                                    .put("stamp", stamp)
+                                    .put("at", JSONArray().put(x.toDouble()).put(y.toDouble()))
+                                    .toString()
+                            )
+                        }
+                        renderVersion++
+                        status = "Stamp added on page $pageOneBased"
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to add stamp"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onMarkPdfQuads = { pageOneBased, commandType, flatRects, previewText ->
+                scope.launch {
+                    busy = true
+                    try {
+                        val quadsJson = JSONArray()
+                        flatRects.chunked(4).forEach { rect ->
+                            if (rect.size == 4) {
+                                val x0 = rect[0].toDouble()
+                                val y0 = rect[1].toDouble()
+                                val x1 = rect[2].toDouble()
+                                val y1 = rect[3].toDouble()
+                                quadsJson.put(
+                                    JSONArray()
+                                        .put(x0).put(y0)
+                                        .put(x1).put(y0)
+                                        .put(x0).put(y1)
+                                        .put(x1).put(y1)
+                                )
+                            }
+                        }
+                        if (quadsJson.length() > 0) {
+                            withContext(Dispatchers.IO) {
+                                engine.execute(
+                                    "comment_add",
+                                    JSONObject()
+                                        .put("page", pageOneBased)
+                                        .put("type", commandType)
+                                        .put("quads", quadsJson)
+                                        .toString()
+                                )
+                            }
+                            renderVersion++
+                            val snippet = previewText.replace(Regex("\\s+"), " ").trim().take(32)
+                            status = if (snippet.isNotEmpty()) {
+                                "${commandType.replaceFirstChar { it.uppercase() }} \"$snippet\""
+                            } else "Marked page $pageOneBased"
+                        }
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to mark selection"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onAddPdfInk = { pageOneBased, strokes, colorHex, widthPt ->
+                scope.launch {
+                    busy = true
+                    try {
+                        val strokesJson = JSONArray()
+                        strokes.forEach { stroke ->
+                            val ptsJson = JSONArray()
+                            stroke.forEach { pt -> ptsJson.put(JSONArray().put(pt[0]).put(pt[1])) }
+                            strokesJson.put(ptsJson)
+                        }
+                        val args = JSONObject()
+                            .put("page", pageOneBased)
+                            .put("type", "ink")
+                            .put("strokes", strokesJson)
+                            .put("color", colorHex)
+                            .put("width", widthPt.toDouble())
+                            .toString()
+                        withContext(Dispatchers.IO) { engine.execute("comment_add", args) }
+                        renderVersion++
+                        status = "Drawing saved on page $pageOneBased"
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to save drawing"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onRotatePdfPage = { pageOneBased ->
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) {
+                            engine.execute(
+                                "page_rotate",
+                                JSONObject().put("degrees", 90).put("pages", JSONArray().put(pageOneBased)).toString()
+                            )
+                        }
+                        pdfPageSizes = loadPdfPageSizes()
+                        pdfParagraphs = pdfParagraphs - pageOneBased
+                        renderVersion++
+                        status = "Rotated page $pageOneBased 90°"
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to rotate"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onDuplicatePdfPage = { pageOneBased ->
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) {
+                            engine.execute("page_duplicate", JSONObject().put("pages", JSONArray().put(pageOneBased)).toString())
+                        }
+                        val info = withContext(Dispatchers.IO) { JSONObject(engine.documentInfo()) }
+                        document = currentDocument.copy(pages = info.optInt("pages", currentDocument.pages + 1))
+                        pdfPageSizes = loadPdfPageSizes()
+                        pdfParagraphs = emptyMap()
+                        renderVersion++
+                        status = "Duplicated page $pageOneBased"
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to duplicate page"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onInsertBlankPdfPage = { atPosition ->
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) {
+                            engine.execute("page_insert_blank", JSONObject().put("at", atPosition).toString())
+                        }
+                        val info = withContext(Dispatchers.IO) { JSONObject(engine.documentInfo()) }
+                        document = currentDocument.copy(pages = info.optInt("pages", currentDocument.pages + 1))
+                        pdfPageSizes = loadPdfPageSizes()
+                        pdfParagraphs = emptyMap()
+                        renderVersion++
+                        status = "Blank page inserted"
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to insert blank page"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onDeletePdfPage = { pageOneBased ->
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) {
+                            engine.execute("page_delete", JSONObject().put("pages", JSONArray().put(pageOneBased)).toString())
+                        }
+                        val info = withContext(Dispatchers.IO) { JSONObject(engine.documentInfo()) }
+                        document = currentDocument.copy(pages = info.optInt("pages", (currentDocument.pages - 1).coerceAtLeast(1)))
+                        pdfPageSizes = loadPdfPageSizes()
+                        pdfParagraphs = emptyMap()
+                        renderVersion++
+                        status = "Deleted page $pageOneBased"
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to delete page"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onReversePdfPages = {
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) { engine.execute("page_reverse", "{}") }
+                        pdfPageSizes = loadPdfPageSizes()
+                        pdfParagraphs = emptyMap()
+                        renderVersion++
+                        status = "Page order reversed"
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to reverse pages"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onCropPdfMargins = { pageOneBased ->
+                scope.launch {
+                    busy = true
+                    try {
+                        val size = pdfPageSizes.getOrNull(pageOneBased - 1) ?: PdfPageSize(595f, 842f, 0)
+                        val inset = 24f
+                        if (size.width <= inset * 3 || size.height <= inset * 3) {
+                            status = "Page $pageOneBased is already too small to trim margins"
+                        } else {
+                            withContext(Dispatchers.IO) {
+                                engine.execute(
+                                    "page_set_box",
+                                    JSONObject()
+                                        .put("pages", JSONArray().put(pageOneBased))
+                                        .put("box", "crop")
+                                        .put(
+                                            "rect",
+                                            JSONArray()
+                                                .put(inset.toDouble())
+                                                .put(inset.toDouble())
+                                                .put((size.width - inset).toDouble())
+                                                .put((size.height - inset).toDouble())
+                                        )
+                                        .toString()
+                                )
+                            }
+                            pdfPageSizes = loadPdfPageSizes()
+                            pdfParagraphs = pdfParagraphs - pageOneBased
+                            renderVersion++
+                            status = "Trimmed margins on page $pageOneBased"
+                        }
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to trim margins"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onCompressPdf = {
+                exportMode = "compress"
+                val baseName = currentDocument.name.substringBeforeLast('.', currentDocument.name)
+                exportDocumentLauncher.launch("$baseName-compressed.pdf")
+            },
+            onFlattenPdf = {
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) { engine.execute("doc_flatten", "{}") }
+                        pdfParagraphs = emptyMap()
+                        renderVersion++
+                        status = "Annotations & forms flattened"
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to flatten PDF"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onUndoPdf = {
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) { engine.execute("edit_undo", "{}") }
+                        val info = withContext(Dispatchers.IO) { JSONObject(engine.documentInfo()) }
+                        document = currentDocument.copy(pages = info.optInt("pages", currentDocument.pages))
+                        pdfPageSizes = loadPdfPageSizes()
+                        pdfParagraphs = emptyMap()
+                        renderVersion++
+                        status = "Undone"
+                    } catch (error: Exception) {
+                        status = error.message ?: "Nothing to undo"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onRedoPdf = {
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) { engine.execute("edit_redo", "{}") }
+                        val info = withContext(Dispatchers.IO) { JSONObject(engine.documentInfo()) }
+                        document = currentDocument.copy(pages = info.optInt("pages", currentDocument.pages))
+                        pdfPageSizes = loadPdfPageSizes()
+                        pdfParagraphs = emptyMap()
+                        renderVersion++
+                        status = "Redone"
+                    } catch (error: Exception) {
+                        status = error.message ?: "Nothing to redo"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onPrevSearchMatch = {
+                if (pdfSearchMatches.isNotEmpty()) {
+                    pdfSearchIndex = (pdfSearchIndex - 1 + pdfSearchMatches.size) % pdfSearchMatches.size
+                }
+            },
+            onNextSearchMatch = {
+                if (pdfSearchMatches.isNotEmpty()) {
+                    pdfSearchIndex = (pdfSearchIndex + 1) % pdfSearchMatches.size
+                }
+            },
+            onClearSearchMatches = {
+                pdfSearchMatches = emptyList()
+                pdfSearchIndex = 0
+            },
+            onOpenBookmarks = {
+                scope.launch {
+                    busy = true
+                    try {
+                        val raw = withContext(Dispatchers.IO) { engine.pdfOutline() }
+                        pdfBookmarks = parsePdfBookmarksJson(raw)
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to load bookmarks"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onDismissBookmarks = { pdfBookmarks = null },
+            onAddBookmark = { pageOneBased, title ->
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) {
+                            engine.execute("bookmark_add", JSONObject().put("page", pageOneBased).put("title", title).toString())
+                        }
+                        val raw = withContext(Dispatchers.IO) { engine.pdfOutline() }
+                        pdfBookmarks = parsePdfBookmarksJson(raw)
+                        status = "Bookmark added"
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to add bookmark"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onOpenComments = {
+                scope.launch {
+                    busy = true
+                    try {
+                        val raw = withContext(Dispatchers.IO) { engine.pdfComments() }
+                        pdfComments = parsePdfCommentsJson(raw)
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to load comments"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onDismissComments = { pdfComments = null },
+            onDeleteComment = { item ->
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) {
+                            engine.execute(
+                                "comment_delete",
+                                JSONObject().put("page", item.page + 1).put("index", item.index + 1).toString()
+                            )
+                        }
+                        renderVersion++
+                        val raw = withContext(Dispatchers.IO) { engine.pdfComments() }
+                        pdfComments = parsePdfCommentsJson(raw)
+                        status = "Comment deleted"
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to delete comment"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onSetReadingMode = { mode ->
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) {
+                            engine.execute("view_reading_colors", JSONObject().put("mode", mode).toString())
+                        }
+                        readingMode = mode
+                        renderVersion++
+                        status = if (mode == "off") "Original colors" else "Reading mode: $mode"
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to change reading mode"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onProtectPdf = { password ->
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) {
+                            engine.execute("doc_protect", JSONObject().put("open_password", password).toString())
+                        }
+                        status = "Password set (save a copy to write protected PDF)"
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to protect PDF"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onUnprotectPdf = {
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) { engine.execute("doc_unprotect", "{}") }
+                        status = "Protection removed (save a copy to apply)"
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to remove protection"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onOpenFormFiller = { _ ->
+                scope.launch {
+                    busy = true
+                    try {
+                        val widgets = withContext(Dispatchers.IO) {
+                            buildList {
+                                for (p in 0 until currentDocument.pages.coerceIn(1, 50)) {
+                                    addAll(parsePdfWidgetsJson(engine.pdfWidgets(p.toUInt())))
+                                }
+                            }
+                        }
+                        pdfFormWidgets = widgets
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to read form fields"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onDismissFormFiller = { pdfFormWidgets = null },
+            onSubmitFormValues = { values ->
+                scope.launch {
+                    busy = true
+                    try {
+                        val valuesJson = JSONObject()
+                        values.forEach { (k, v) ->
+                            when (v) {
+                                is List<*> -> valuesJson.put(k, JSONArray(v))
+                                else -> valuesJson.put(k, v)
+                            }
+                        }
+                        withContext(Dispatchers.IO) {
+                            engine.execute("form_fill", JSONObject().put("values", valuesJson).toString())
+                        }
+                        renderVersion++
+                        status = "Form fields updated"
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to fill form fields"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onExportPdfToOffice = { format ->
+                exportMode = "office:$format"
+                val baseName = currentDocument.name.substringBeforeLast('.', currentDocument.name)
+                exportDocumentLauncher.launch("$baseName.$format")
+            },
+            onExtractPdfPage = { pageOneBased ->
+                exportMode = "extract:$pageOneBased"
+                val baseName = currentDocument.name.substringBeforeLast('.', currentDocument.name)
+                exportDocumentLauncher.launch("$baseName-page$pageOneBased.pdf")
+            },
+            wordPageSizes = wordPageSizes,
+            wordEditMode = wordEditMode,
+            wordCanUndo = wordCanUndo,
+            wordCanRedo = wordCanRedo,
+            wordDirty = wordDirty,
+            wordSelectionState = wordSelectionState,
+            wordFormatState = wordFormatState,
+            wordPageSetup = wordPageSetup,
+            wordColorChoices = wordColorChoices,
+            wordReviewState = wordReviewState,
+            wordFindState = wordFindState,
+            wordTextBefore = wordTextBefore,
+            wordSelectedText = wordSelectedText,
+            wordTextAfter = wordTextAfter,
+            wordIsMobileView = wordIsMobileView,
+            wordIsDarkPage = wordIsDarkPage,
+            wordComments = wordComments,
+            wordCount = wordCount,
+            onSetWordEditMode = { active ->
+                wordEditMode = active
+                if (active) {
+                    scope.launch {
+                        runCatching { syncWordState(refreshPages = false, refreshRender = false) }
+                    }
+                }
+            },
+            onWordTapPage = { page, x, y ->
+                scope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) { engine.wordTapAt(page.toUInt(), x, y, false) }
+                        syncWordState(refreshPages = false, refreshRender = false)
+                    }.onFailure { status = it.message ?: "Tap failed" }
+                }
+            },
+            onWordDoubleTapPage = { page, x, y ->
+                scope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) { engine.wordSelectAt(page.toUInt(), x, y, "word") }
+                        syncWordState(refreshPages = false, refreshRender = false)
+                    }.onFailure { status = it.message ?: "Selection failed" }
+                }
+            },
+            onWordLongPressPage = { page, x, y ->
+                scope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) { engine.wordSelectAt(page.toUInt(), x, y, "paragraph") }
+                        syncWordState(refreshPages = false, refreshRender = false)
+                    }.onFailure { status = it.message ?: "Selection failed" }
+                }
+            },
+            onWordDragSelectionHandle = { end, page, x, y ->
+                scope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            engine.wordSetSelectionEnd(end, page.toUInt(), x, y)
+                        }
+                        syncWordState(refreshPages = false, refreshRender = false)
+                    }.onFailure { status = it.message ?: "Selection drag failed" }
+                }
+            },
+            onWordCommitText = { text ->
+                scope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) { engine.wordTypeText(text) }
+                        syncWordState(refreshPages = true, refreshRender = true)
+                    }.onFailure { status = it.message ?: "Typing failed" }
+                }
+            },
+            onWordDeleteSurrounding = { before, after ->
+                scope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            engine.wordDeleteAround(before.coerceAtLeast(0).toUInt(), after.coerceAtLeast(0).toUInt())
+                        }
+                        syncWordState(refreshPages = true, refreshRender = true)
+                    }.onFailure { status = it.message ?: "Delete failed" }
+                }
+            },
+            onWordBackspace = {
+                scope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) { engine.execute("text.backspace", "{}") }
+                        syncWordState(refreshPages = true, refreshRender = true)
+                    }
+                }
+            },
+            onWordDeleteForward = {
+                scope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) { engine.execute("text.delete", "{}") }
+                        syncWordState(refreshPages = true, refreshRender = true)
+                    }
+                }
+            },
+            onWordEnter = {
+                scope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) { engine.execute("text.newParagraph", "{}") }
+                        syncWordState(refreshPages = true, refreshRender = true)
+                    }
+                }
+            },
+            onWordTab = { shift ->
+                scope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            engine.execute(if (shift) "text.backTab" else "text.tab", "{}")
+                        }
+                        syncWordState(refreshPages = true, refreshRender = true)
+                    }
+                }
+            },
+            onWordNavigateKey = { dir, extend ->
+                val cmd = when (dir) {
+                    WordNavKey.LEFT -> "caret.left"
+                    WordNavKey.RIGHT -> "caret.right"
+                    WordNavKey.UP -> "caret.up"
+                    WordNavKey.DOWN -> "caret.down"
+                    WordNavKey.HOME -> "caret.home"
+                    WordNavKey.END -> "caret.end"
+                    WordNavKey.PAGE_UP -> "caret.pageUp"
+                    WordNavKey.PAGE_DOWN -> "caret.pageDown"
+                }
+                scope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            engine.execute(cmd, JSONObject().put("extend", extend).toString())
+                        }
+                        syncWordState(refreshPages = false, refreshRender = false)
+                    }
+                }
+            },
+            onWordShortcut = { combo ->
+                scope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) { engine.wordRunShortcut(combo) }
+                        syncWordState(refreshPages = true, refreshRender = true)
+                    }
+                }
+            },
+            onWordCommand = { cmd, args, _ ->
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) { engine.execute(cmd, args) }
+                        syncWordState(refreshPages = true, refreshRender = true)
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to run $cmd"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onWordFind = { query, matchCase, wholeWord ->
+                scope.launch {
+                    runCatching {
+                        val fv = withContext(Dispatchers.IO) {
+                            engine.execute(
+                                "edit.find",
+                                JSONObject()
+                                    .put("text", query)
+                                    .put("matchCase", matchCase)
+                                    .put("wholeWord", wholeWord)
+                                    .toString()
+                            )
+                            engine.wordFindView()
+                        }
+                        wordFindState = parseWordFindState(fv)
+                    }.onFailure { status = it.message ?: "Search failed" }
+                }
+            },
+            onWordFindNext = {
+                scope.launch {
+                    runCatching {
+                        val fv = withContext(Dispatchers.IO) {
+                            engine.execute("edit.findNext", "{}")
+                            engine.wordFindView()
+                        }
+                        wordFindState = parseWordFindState(fv)
+                    }
+                }
+            },
+            onWordFindPrev = {
+                scope.launch {
+                    runCatching {
+                        val fv = withContext(Dispatchers.IO) {
+                            engine.execute("edit.findPrevious", "{}")
+                            engine.wordFindView()
+                        }
+                        wordFindState = parseWordFindState(fv)
+                    }
+                }
+            },
+            onWordReplace = { query, replacement, matchCase, wholeWord ->
+                scope.launch {
+                    runCatching {
+                        val fv = withContext(Dispatchers.IO) {
+                            engine.execute(
+                                "edit.replace",
+                                JSONObject()
+                                    .put("text", query)
+                                    .put("with", replacement)
+                                    .put("matchCase", matchCase)
+                                    .put("wholeWord", wholeWord)
+                                    .toString()
+                            )
+                            engine.wordFindView()
+                        }
+                        wordFindState = parseWordFindState(fv)
+                        syncWordState(refreshPages = true, refreshRender = true)
+                    }.onFailure { status = it.message ?: "Replace failed" }
+                }
+            },
+            onWordReplaceAll = { query, replacement, matchCase, wholeWord ->
+                scope.launch {
+                    runCatching {
+                        val raw = withContext(Dispatchers.IO) {
+                            engine.execute(
+                                "edit.replaceAll",
+                                JSONObject()
+                                    .put("text", query)
+                                    .put("with", replacement)
+                                    .put("matchCase", matchCase)
+                                    .put("wholeWord", wholeWord)
+                                    .toString()
+                            )
+                        }
+                        val replaced = runCatching { JSONObject(raw).optInt("replaced", 0) }.getOrDefault(0)
+                        wordFindState = withContext(Dispatchers.IO) { parseWordFindState(engine.wordFindView()) }
+                        syncWordState(refreshPages = true, refreshRender = true)
+                        status = "Replaced $replaced occurrences"
+                    }.onFailure { status = it.message ?: "Replace all failed" }
+                }
+            },
+            onWordClearFind = {
+                scope.launch {
+                    runCatching { withContext(Dispatchers.IO) { engine.wordClearFind() } }
+                    wordFindState = WordFindState()
+                }
+            },
+            onWordSetMobileView = { mobile, widthPt ->
+                scope.launch {
+                    busy = true
+                    try {
+                        val raw = withContext(Dispatchers.IO) {
+                            engine.wordSetView(if (mobile) "mobile" else "print", widthPt)
+                        }
+                        val parsed = parseWordDocInfo(raw)
+                        wordIsMobileView = mobile
+                        wordPageSizes = parsed.pageSizes
+                        document = currentDocument.copy(pages = parsed.pages)
+                        syncWordState(refreshPages = false, refreshRender = true)
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to switch view mode"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onWordSetDarkPage = { dark ->
+                scope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) { engine.wordSetDark(dark) }
+                        wordIsDarkPage = dark
+                        renderVersion++
+                    }.onFailure { status = it.message ?: "Unable to toggle dark pages" }
+                }
+            },
+            onWordNewTemplate = { template ->
+                scope.launch {
+                    busy = true
+                    try {
+                        val raw = withContext(Dispatchers.IO) { engine.wordNew(template) }
+                        val parsed = parseWordDocInfo(raw)
+                        wordPageSizes = parsed.pageSizes
+                        wordDirty = parsed.dirty
+                        wordCanUndo = parsed.canUndo
+                        wordCanRedo = parsed.canRedo
+                        wordEditMode = false
+                        wordIsMobileView = false
+                        wordIsDarkPage = false
+                        wordFindState = WordFindState()
+                        wordComments = null
+                        wordCount = null
+                        document = currentDocument.copy(
+                            name = "$template.docx",
+                            pages = parsed.pages,
+                            sourceUri = null
+                        )
+                        syncWordState(refreshPages = false, refreshRender = true)
+                        status = "Created $template document"
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to create template"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onOpenWordComments = {
+                scope.launch {
+                    runCatching {
+                        val raw = withContext(Dispatchers.IO) { engine.execute("review.comments", "{}") }
+                        wordComments = parseWordComments(raw)
+                    }.onFailure { status = it.message ?: "Unable to load comments" }
+                }
+            },
+            onDismissWordComments = { wordComments = null },
+            onAddWordComment = { text ->
+                scope.launch {
+                    runCatching {
+                        val raw = withContext(Dispatchers.IO) {
+                            engine.execute("review.newComment", JSONObject().put("text", text).toString())
+                            engine.execute("review.comments", "{}")
+                        }
+                        wordComments = parseWordComments(raw)
+                        syncWordState(refreshPages = false, refreshRender = true)
+                    }.onFailure { status = it.message ?: "Unable to add comment" }
+                }
+            },
+            onReplyWordComment = { id, text ->
+                scope.launch {
+                    runCatching {
+                        val raw = withContext(Dispatchers.IO) {
+                            engine.execute("review.reply", JSONObject().put("id", id).put("text", text).toString())
+                            engine.execute("review.comments", "{}")
+                        }
+                        wordComments = parseWordComments(raw)
+                        syncWordState(refreshPages = false, refreshRender = true)
+                    }.onFailure { status = it.message ?: "Unable to reply to comment" }
+                }
+            },
+            onResolveWordComment = { id, resolved ->
+                scope.launch {
+                    runCatching {
+                        val raw = withContext(Dispatchers.IO) {
+                            engine.execute("review.resolveComment", JSONObject().put("id", id).put("value", resolved).toString())
+                            engine.execute("review.comments", "{}")
+                        }
+                        wordComments = parseWordComments(raw)
+                        syncWordState(refreshPages = false, refreshRender = true)
+                    }.onFailure { status = it.message ?: "Unable to update comment" }
+                }
+            },
+            onDeleteWordComment = { id ->
+                scope.launch {
+                    runCatching {
+                        val raw = withContext(Dispatchers.IO) {
+                            engine.execute("review.deleteComment", JSONObject().put("id", id).toString())
+                            engine.execute("review.comments", "{}")
+                        }
+                        wordComments = parseWordComments(raw)
+                        syncWordState(refreshPages = false, refreshRender = true)
+                    }.onFailure { status = it.message ?: "Unable to delete comment" }
+                }
+            },
+            onOpenWordCount = { includeTextBoxes ->
+                scope.launch {
+                    runCatching {
+                        val raw = withContext(Dispatchers.IO) {
+                            engine.execute(
+                                "review.wordCount",
+                                JSONObject().put("includeTextBoxes", includeTextBoxes).toString()
+                            )
+                        }
+                        wordCount = parseWordWordCount(raw)
+                    }.onFailure { status = it.message ?: "Unable to count words" }
+                }
+            },
+            onDismissWordCount = { wordCount = null },
+            excelViewport = excelViewport,
+            excelSheetInfo = excelSheetInfo,
+            excelSelection = excelSelection,
+            excelSelectionStats = excelSelectionStats,
+            excelFormatState = excelFormatState,
+            excelColorChoices = excelColorChoices,
+            excelFindResult = excelFindResult,
+            excelFunctions = excelFunctions,
+            excelFilterDialog = excelFilterDialog,
+            onSelectSheet = { index ->
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) {
+                            engine.execute("sheet.activate", JSONObject().put("sheet", index).toString())
+                        }
+                        excelWindow = intArrayOf(0, 0, 79, 19)
+                        syncExcelState(refreshViewport = true)
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to switch sheet"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onExcelTapCell = { row, col ->
+                scope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) { engine.sheetSelect(row.toUInt(), col.toUInt(), false) }
+                        syncExcelState(refreshViewport = false)
+                    }.onFailure { status = it.message ?: "Selection failed" }
+                }
+            },
+            onExcelDoubleTapCell = { row, col ->
+                scope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) { engine.sheetSelect(row.toUInt(), col.toUInt(), false) }
+                        syncExcelState(refreshViewport = false)
+                    }.onFailure { status = it.message ?: "Selection failed" }
+                }
+            },
+            onExcelSelectRow = { row ->
+                val maxCol = (excelViewport?.sheetView?.usedCols ?: 25).coerceAtLeast(25)
+                scope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            engine.sheetSelectRange(row.toUInt(), 0u, row.toUInt(), maxCol.toUInt())
+                        }
+                        syncExcelState(refreshViewport = false)
+                    }
+                }
+            },
+            onExcelSelectCol = { col ->
+                val maxRow = (excelViewport?.sheetView?.usedRows ?: 100).coerceAtLeast(100)
+                scope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            engine.sheetSelectRange(0u, col.toUInt(), maxRow.toUInt(), col.toUInt())
+                        }
+                        syncExcelState(refreshViewport = false)
+                    }
+                }
+            },
+            onExcelTapFilter = { row, col ->
+                scope.launch {
+                    runCatching {
+                        val raw = withContext(Dispatchers.IO) {
+                            engine.sheetFilterColumn(row.toUInt(), col.toUInt())
+                        }
+                        val values = parseExcelFilterValuesJson(raw)
+                        excelFilterDialog = Triple("Column ${excelColLetter(col)}", col, values)
+                    }.onFailure { status = it.message ?: "Unable to load column filter" }
+                }
+            },
+            onExcelRequestViewportWindow = { firstRow, firstCol, lastRow, lastCol ->
+                val nextWindow = intArrayOf(firstRow, firstCol, lastRow, lastCol)
+                excelWindow = nextWindow
+                scope.launch {
+                    runCatching {
+                        val raw = withContext(Dispatchers.IO) {
+                            engine.spreadsheetViewport(
+                                firstRow.coerceAtLeast(0).toUInt(),
+                                firstCol.coerceAtLeast(0).toUInt(),
+                                lastRow.coerceAtLeast(firstRow).toUInt(),
+                                lastCol.coerceAtLeast(firstCol).toUInt()
+                            )
+                        }
+                        excelViewport = parseExcelViewportJson(raw)
+                    }
+                }
+            },
+            onExcelCommitFormula = { input ->
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) { engine.sheetCommit(input, "down") }
+                        syncExcelState(refreshViewport = true)
+                        status = "Cell updated"
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to update cell"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onExcelCommand = { cmd, args ->
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) { engine.execute(cmd, args) }
+                        syncExcelState(refreshViewport = true)
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to run $cmd"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onExcelFindNext = { what, matchCase, wholeCell, lookInFormulas, withinWorkbook ->
+                scope.launch {
+                    runCatching {
+                        val raw = withContext(Dispatchers.IO) {
+                            engine.execute(
+                                "edit.find",
+                                JSONObject()
+                                    .put("what", what)
+                                    .put("matchCase", matchCase)
+                                    .put("wholeCell", wholeCell)
+                                    .put("lookIn", if (lookInFormulas) "formulas" else "values")
+                                    .put("within", if (withinWorkbook) "workbook" else "sheet")
+                                    .toString()
+                            )
+                        }
+                        excelFindResult = parseExcelFindResultJson(raw)
+                        syncExcelState(refreshViewport = true)
+                    }.onFailure { status = it.message ?: "Find failed" }
+                }
+            },
+            onExcelReplace = { what, withText, matchCase, wholeCell, all, withinWorkbook ->
+                scope.launch {
+                    runCatching {
+                        val raw = withContext(Dispatchers.IO) {
+                            engine.execute(
+                                "edit.replace",
+                                JSONObject()
+                                    .put("what", what)
+                                    .put("with", withText)
+                                    .put("matchCase", matchCase)
+                                    .put("wholeCell", wholeCell)
+                                    .put("all", all)
+                                    .put("within", if (withinWorkbook) "workbook" else "sheet")
+                                    .toString()
+                            )
+                        }
+                        excelFindResult = parseExcelFindResultJson(raw)
+                        syncExcelState(refreshViewport = true)
+                    }.onFailure { status = it.message ?: "Replace failed" }
+                }
+            },
+            onExcelSearchFunctions = { query ->
+                scope.launch {
+                    runCatching {
+                        val raw = withContext(Dispatchers.IO) {
+                            engine.execute("formulas.functions", JSONObject().put("search", query).toString())
+                        }
+                        excelFunctions = parseExcelFunctionsJson(raw)
+                    }
+                }
+            },
+            onExcelDismissFilter = { excelFilterDialog = null },
+            onExcelApplyFilter = { colIdx, selectedValues, includeBlanks ->
+                scope.launch {
+                    busy = true
+                    try {
+                        val arr = JSONArray().apply { selectedValues.forEach { put(it) } }
+                        withContext(Dispatchers.IO) {
+                            engine.execute(
+                                "data.filterBy",
+                                JSONObject()
+                                    .put("column", excelColLetter(colIdx))
+                                    .put("values", arr)
+                                    .put("blanks", includeBlanks)
+                                    .toString()
+                            )
+                        }
+                        syncExcelState(refreshViewport = true)
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to apply filter"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onExcelClearFilter = {
+                scope.launch {
+                    busy = true
+                    try {
+                        withContext(Dispatchers.IO) { engine.execute("data.clearFilter", "{}") }
+                        syncExcelState(refreshViewport = true)
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to clear filter"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onExcelSortColumn = { colIdx, ascending ->
+                scope.launch {
+                    busy = true
+                    try {
+                        val colLetter = excelColLetter(colIdx)
+                        withContext(Dispatchers.IO) {
+                            engine.sheetSelect(0u, colIdx.toUInt(), false)
+                            engine.execute(
+                                if (ascending) "data.sortAscending" else "data.sortDescending",
+                                JSONObject().put("column", colLetter).toString()
+                            )
+                        }
+                        syncExcelState(refreshViewport = true)
+                    } catch (error: Exception) {
+                        status = error.message ?: "Unable to sort column"
+                    } finally {
+                        busy = false
+                    }
+                }
+            },
+            onExcelClearFind = { excelFindResult = null },
+            onExcelExportPdfFitToPage = {
+                exportMode = "sheet_pdf_fit"
+                val baseName = currentDocument.name.substringBeforeLast('.', currentDocument.name)
+                exportDocumentLauncher.launch("$baseName.pdf")
+            },
+            richSlides = richSlides
         )
     } else {
         val navBottomInset = PaddingValues(bottom = 92.dp)
@@ -450,11 +2199,8 @@ private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
                         scope.launch {
                             val uri = Uri.parse(item.uriString)
                             val accessible = withContext(Dispatchers.IO) { repository.isUriAccessible(uri) }
-                            if (accessible) {
-                                openUri(uri)
-                            } else {
-                                unavailableRecent = item
-                            }
+                            if (accessible) openUri(uri)
+                            else unavailableRecent = item
                         }
                     },
                     onRemoveRecent = { item ->
@@ -482,6 +2228,61 @@ private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
 
     if (showSettings) {
         SettingsPlaceholderDialog(onDismiss = { showSettings = false })
+    }
+
+    passwordPrompt?.let { prompt ->
+        var passwordDraft by remember(prompt.path, prompt.wrongPassword) { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { passwordPrompt = null },
+            containerColor = DocoraColors.Surface,
+            shape = RoundedCornerShape(22.dp),
+            title = { Text("Password required", style = MaterialTheme.typography.titleLarge) },
+            text = {
+                Column {
+                    Text(
+                        "Enter the password to open \"${prompt.name}\".",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = DocoraColors.TextSecondary
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = passwordDraft,
+                        onValueChange = { passwordDraft = it },
+                        label = { Text("Password") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        isError = prompt.wrongPassword,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (prompt.wrongPassword) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "Incorrect password. Please try again.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = DocoraColors.Error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = passwordDraft.isNotEmpty() && !busy,
+                    onClick = {
+                        openCopiedDocument(
+                            uri = prompt.uri,
+                            path = prompt.path,
+                            name = prompt.name,
+                            sizeBytes = prompt.sizeBytes,
+                            ext = prompt.extension,
+                            password = passwordDraft
+                        )
+                    }
+                ) { Text("Open") }
+            },
+            dismissButton = {
+                TextButton(onClick = { passwordPrompt = null }) { Text("Cancel") }
+            }
+        )
     }
 
     unavailableRecent?.let { item ->
@@ -527,9 +2328,82 @@ private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
             }
         )
     }
+
+    commandOutput?.let { (title, body) ->
+        ReadableOutputDialog(
+            title = title,
+            body = body,
+            onDismiss = { commandOutput = null }
+        )
+    }
 }
 
-private fun com.sipun.docora.engine.RenderedPage.toBitmap(): Bitmap {
+private fun parsePdfBookmarksJson(raw: String): List<PdfBookmarkItem> {
+    if (raw.isBlank() || raw == "null") return emptyList()
+    val arr = JSONArray(raw)
+    return List(arr.length()) { i ->
+        val o = arr.getJSONObject(i)
+        PdfBookmarkItem(
+            title = o.optString("title"),
+            level = o.optInt("level", 0),
+            page = if (o.isNull("page")) null else o.optInt("page")
+        )
+    }
+}
+
+private fun parsePdfCommentsJson(raw: String): List<PdfCommentItem> {
+    if (raw.isBlank() || raw == "null") return emptyList()
+    val arr = JSONArray(raw)
+    return List(arr.length()) { i ->
+        val o = arr.getJSONObject(i)
+        PdfCommentItem(
+            page = o.optInt("page", 0),
+            index = o.optInt("index", 0),
+            kind = o.optString("kind", o.optString("subtype", "Note")),
+            contents = o.optString("contents").takeIf { it != "null" }.orEmpty()
+        )
+    }
+}
+
+private fun parsePdfWidgetsJson(raw: String): List<PdfFormWidget> {
+    if (raw.isBlank() || raw == "null") return emptyList()
+    val arr = JSONArray(raw)
+    return List(arr.length()) { i ->
+        val o = arr.getJSONObject(i)
+        val rectArr = o.optJSONArray("rect")
+        val rect = if (rectArr != null) {
+            List(rectArr.length()) { j -> rectArr.optDouble(j, 0.0).toFloat() }
+        } else emptyList()
+        val optsArr = o.optJSONArray("options")
+        val options = if (optsArr != null) {
+            List(optsArr.length()) { j ->
+                val opt = optsArr.getJSONObject(j)
+                PdfFormOption(
+                    exportValue = opt.optString("export", ""),
+                    label = opt.optString("label", "")
+                )
+            }
+        } else emptyList()
+        PdfFormWidget(
+            field = o.optString("field", "Field ${i + 1}"),
+            kind = o.optString("kind", "text"),
+            page = o.optInt("page", 0),
+            rect = rect,
+            exportValue = o.optString("export", ""),
+            on = o.optBoolean("on", false),
+            value = o.optString("value", "").takeIf { it != "null" }.orEmpty(),
+            options = options,
+            readOnly = o.optBoolean("readOnly", false),
+            multiline = o.optBoolean("multiline", false),
+            password = o.optBoolean("password", false),
+            maxLength = if (o.isNull("maxLength")) null else o.optInt("maxLength"),
+            editable = o.optBoolean("editable", true),
+            multiSelect = o.optBoolean("multiSelect", false)
+        )
+    }
+}
+
+private fun RenderedPage.toBitmap(): Bitmap {
     val output = Bitmap.createBitmap(width.toInt(), height.toInt(), Bitmap.Config.ARGB_8888)
     val pixels = IntArray(width.toInt() * height.toInt())
     for (index in pixels.indices) {

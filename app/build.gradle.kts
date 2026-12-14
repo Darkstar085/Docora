@@ -53,7 +53,7 @@ val buildRust = tasks.register<Exec>("buildRust") {
 
     environment("ANDROID_NDK_HOME", ndkPath)
     commandLine(
-        cargoExecutable, "ndk", "-t", "arm64-v8a", "--platform", "29",
+        cargoExecutable, "ndk", "-t", "arm64-v8a", "-t", "x86_64", "--platform", "29",
         "-o", nativeOutput.get().asFile.absolutePath,
         "build", "--release", "-p", "docora-engine", "--lib"
     )
@@ -90,7 +90,7 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        ndk { abiFilters += "arm64-v8a" }
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
     buildFeatures { compose = true }
@@ -122,6 +122,7 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.jna) {
@@ -131,4 +132,9 @@ dependencies {
     }
 
     testImplementation(libs.junit)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.espresso.core)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
