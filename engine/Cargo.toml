@@ -1,0 +1,32 @@
+[package]
+name = "docora-engine"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "docora_engine"
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+pdfcraft = { package = "pdfcraft-android", git = "https://github.com/bearcraft-studios/pdfcraft-android", rev = "6873a87e0acecae61c0ac02422deb99e890abdf7" }
+wordcraft = { package = "wordcraft-android", git = "https://github.com/bearcraft-studios/wordcraft-android", rev = "b2b7cf913c6f61604062e2db30962f32ec921b11" }
+gridcraft = { package = "gridcraft-android", git = "https://github.com/bearcraft-studios/gridcraft-android", rev = "72d5bfc0729d0966e9bd966c2eabaa0312eea3ff" }
+serde_json = "1"
+thiserror = "2"
+uniffi = { version = "=0.32.2", default-features = false }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[patch.crates-io]
+hayro-interpret = { git = "https://github.com/bearcraft-studios/pdfcraft-android", rev = "6873a87e0acecae61c0ac02422deb99e890abdf7" }
+hayro = { git = "https://github.com/bearcraft-studios/pdfcraft-android", rev = "6873a87e0acecae61c0ac02422deb99e890abdf7" }
+hayro-syntax = { git = "https://github.com/bearcraft-studios/pdfcraft-android", rev = "6873a87e0acecae61c0ac02422deb99e890abdf7" }
+hayro-cmap = { git = "https://github.com/bearcraft-studios/pdfcraft-android", rev = "6873a87e0acecae61c0ac02422deb99e890abdf7" }
+hayro-postscript = { git = "https://github.com/bearcraft-studios/pdfcraft-android", rev = "6873a87e0acecae61c0ac02422deb99e890abdf7" }
+hayro-jbig2 = { git = "https://github.com/bearcraft-studios/pdfcraft-android", rev = "6873a87e0acecae61c0ac02422deb99e890abdf7" }
+lopdf = { git = "https://github.com/bearcraft-studios/pdfcraft-android", rev = "6873a87e0acecae61c0ac02422deb99e890abdf7" }
+vello_common = { git = "https://github.com/bearcraft-studios/pdfcraft-android", rev = "6873a87e0acecae61c0ac02422deb99e890abdf7" }
+vello_cpu = { git = "https://github.com/bearcraft-studios/pdfcraft-android", rev = "6873a87e0acecae61c0ac02422deb99e890abdf7" }
+krilla = { git = "https://github.com/storytold/craft-libs", rev = "c3487320b2d1de657b860b3c8abb44e1f2b32bd8" }

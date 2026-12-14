@@ -1,0 +1,26 @@
+# Gradle and Android Studio
+.gradle/
+**/.kotlin/
+.idea/
+local.properties
+keystore.properties
+**/build/
+captures/
+*.iml
+*.apk
+*.aab
+*.hprof
+*.jks
+
+# Rust build output
+**/target/
+
+# Native and packaged build artifacts
+*.so
+*.dylib
+*.dll
+*.class
+
+# OS metadata
+.DS_Store
+Thumbs.db
