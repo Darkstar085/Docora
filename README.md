@@ -27,7 +27,7 @@ A fast, privacy-friendly offline document viewer and editor for Android, powered
 <p align="center">
   <img src=".github/assets/home.png" width="31%" alt="Docora Home screen">
   <img src=".github/assets/files.png" width="31%" alt="Docora Files list">
-  <img src=".github/assets/files_folders.png" width="31%" alt="Docora Folder view">
+  <img src=".github/assets/recents.png" width="31%" alt="Docora Folder view">
 </p>
 
 ### Settings & About

@@ -2,9 +2,9 @@
 <resources>
     <style name="Theme.Docora" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#7050B8</item>
-        <item name="android:statusBarColor">#FBF8FF</item>
-        <item name="android:navigationBarColor">#FBF8FF</item>
+        <item name="android:colorAccent">@color/docora_primary</item>
+        <item name="android:statusBarColor">@color/docora_background</item>
+        <item name="android:navigationBarColor">@color/docora_background</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

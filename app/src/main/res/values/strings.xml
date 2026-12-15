@@ -1,4 +1,191 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Docora</string>
+
+    <!-- Common -->
+    <string name="action_open">Open</string>
+    <string name="action_close">Close</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
+    <string name="action_back">Back</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_details">Details</string>
+    <string name="action_rename">Rename</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_share">Share</string>
+    <string name="action_more_actions">More actions</string>
+    <string name="action_more_actions_for">More actions for %1$s</string>
+
+    <!-- Tabs & Categories -->
+    <string name="tab_home">Home</string>
+    <string name="tab_files">Files</string>
+    <string name="tab_recent">Recent</string>
+    <string name="category_pdf">PDF</string>
+    <string name="category_word">Word</string>
+    <string name="category_spreadsheet">Spreadsheet</string>
+    <string name="category_spreadsheets">Spreadsheets</string>
+    <string name="category_presentation">Presentation</string>
+    <string name="category_presentations">Presentations</string>
+    <string name="category_text">Text</string>
+    <string name="category_text_files">Text files</string>
+
+    <!-- Sort & Recent Groups -->
+    <string name="sort_name_asc">Name (A–Z)</string>
+    <string name="sort_name_desc">Name (Z–A)</string>
+    <string name="sort_date_newest">Date modified (newest)</string>
+    <string name="sort_date_oldest">Date modified (oldest)</string>
+    <string name="sort_size_largest">File size (largest)</string>
+    <string name="sort_size_smallest">File size (smallest)</string>
+    <string name="sort_file_type">File type</string>
+    <string name="recent_group_today">Today</string>
+    <string name="recent_group_yesterday">Yesterday</string>
+    <string name="recent_group_earlier">Earlier</string>
+
+    <!-- Theme Modes -->
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_system">System</string>
+
+    <!-- Components & Update Dialogs -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_placeholder_message">Settings will be available in a future update.</string>
+    <string name="update_app_updates">App updates</string>
+    <string name="update_current_version">Current version v%1$s</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_check_for_updates">Check for updates</string>
+    <string name="update_ready">Update ready</string>
+    <string name="update_available">Update available</string>
+    <string name="update_version_ready_summary">Docora v%1$s is ready (you have v%2$s).</string>
+    <string name="update_label_version">Version</string>
+    <string name="update_label_download_size">Download size</string>
+    <string name="update_label_released">Released</string>
+    <string name="update_whats_new">What\'s new</string>
+    <string name="update_later">Later</string>
+    <string name="update_install">Install</string>
+    <string name="update_download">Download</string>
+    <string name="update_downloading">Downloading update</string>
+    <string name="update_version_name">Docora v%1$s</string>
+    <string name="update_up_to_date_title">You\'re up to date</string>
+    <string name="update_up_to_date_message">Docora v%1$s is already the latest version.</string>
+
+    <!-- Home Screen -->
+    <string name="home_subtitle">Your documents, in one place</string>
+    <string name="home_hero_title">Open a document</string>
+    <string name="home_hero_subtitle">Read, edit and manage your documents.</string>
+    <string name="home_opening">Opening…</string>
+    <string name="home_supported_formats">Supported formats</string>
+
+    <!-- Recent Screen -->
+    <string name="recent_subtitle">Recently opened documents</string>
+    <string name="recent_empty_title">No recent documents</string>
+    <string name="recent_empty_filtered_title">No recent %1$s files</string>
+    <string name="recent_empty_subtitle">Documents you open on this device will appear here for quick access.</string>
+    <string name="recent_empty_filtered_subtitle">Try another filter or open a document from your device.</string>
+    <string name="recent_open_document">Open a document</string>
+    <string name="recent_show_all">Show all recent</string>
+    <string name="recent_filter_all">All</string>
+    <string name="recent_remove">Remove from Recent</string>
+    <string name="details_title">Document details</string>
+    <string name="details_name">Name: %1$s</string>
+    <string name="details_type">Type: %1$s (.%2$s)</string>
+    <string name="details_size">Size: %1$s</string>
+    <string name="details_last_opened">Last opened: %1$s</string>
+    <string name="details_modified">Modified: %1$s</string>
+    <string name="details_source">Source: %1$s</string>
+
+    <!-- Files Screen -->
+    <string name="files_subtitle">Documents on your device</string>
+    <string name="files_scanning_title">Scanning documents…</string>
+    <string name="files_scanning_message">Looking through device storage for supported files.</string>
+    <string name="files_scan_error_title">Unable to scan documents</string>
+    <string name="files_grant_permission">Grant permission</string>
+    <string name="files_add_folder">Add folder</string>
+    <string name="files_no_matching_title">No matching files</string>
+    <string name="files_no_matching_message">No %1$s found on your device.</string>
+    <string name="files_show_all">Show all files</string>
+    <string name="files_rescan">Rescan</string>
+    <string name="files_allow_access_title">Allow all files access</string>
+    <string name="files_allow_access_message">Grant storage permission so Docora can scan and list all documents on your device directly.</string>
+    <string name="files_none_found_title">No documents found</string>
+    <string name="files_none_found_message">No supported documents were found in your accessible storage.</string>
+    <string name="files_banner_title">Allow all-files access</string>
+    <string name="files_banner_subtitle">Scan all device folders directly without picking folders.</string>
+    <string name="files_grant">Grant</string>
+    <string name="files_internal_storage">Internal storage</string>
+    <string name="files_count_found">%1$s found</string>
+    <string name="files_count_folders">%1$s · %2$s</string>
+    <string name="files_rescan_cd">Rescan files</string>
+    <string name="files_rename_title">Rename document</string>
+    <string name="files_file_name_label">File name</string>
+    <string name="files_delete_title">Delete document?</string>
+    <string name="files_delete_message">\"%1$s\" will be permanently removed from your device.</string>
+    <string name="files_sort">Sort</string>
+    <string name="files_filter">Filter</string>
+    <string name="files_all_supported">All supported files</string>
+    <string name="files_view_list">List view</string>
+    <string name="files_view_grid">Grid view</string>
+    <string name="files_view_folders">Folder view</string>
+    <string name="files_collapse_folder">Collapse folder</string>
+    <string name="files_expand_folder">Expand folder</string>
+
+    <plurals name="files_count">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+    <plurals name="folders_count">
+        <item quantity="one">%d folder</item>
+        <item quantity="other">%d folders</item>
+    </plurals>
+
+    <!-- Settings Screen -->
+    <string name="settings_subtitle">Make Docora feel at home.</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_appearance_subtitle">Theme, dynamic color, and accents</string>
+    <string name="settings_permissions">Permissions</string>
+    <string name="settings_permissions_subtitle">Storage access and app updates</string>
+    <string name="settings_about">About</string>
+    <string name="settings_about_subtitle">App info, updates, and project links</string>
+    <string name="settings_theme_section">THEME</string>
+    <string name="settings_pure_black">Pure black</string>
+    <string name="settings_pure_black_subtitle">Use true #000000 OLED dark surfaces</string>
+    <string name="settings_dynamic_color">Dynamic color</string>
+    <string name="settings_dynamic_color_subtitle">Adapt app colors to your wallpaper</string>
+    <string name="settings_accent_color">Accent color</string>
+    <string name="settings_selected_accent">Selected accent</string>
+    <string name="settings_perm_storage_title">All-files storage</string>
+    <string name="settings_perm_storage_subtitle">Scan device folders directly for supported documents</string>
+    <string name="settings_perm_install_title">Install app updates</string>
+    <string name="settings_perm_install_subtitle">Allow Docora to install APK releases directly</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_about_tagline">A fast offline document viewer &amp; editor for Android.</string>
+    <string name="settings_check_updates_hint">Tap to check GitHub Releases for a newer build</string>
+    <string name="settings_get_involved">GET INVOLVED</string>
+    <string name="settings_source">Source</string>
+    <string name="settings_source_subtitle">View source code on GitHub</string>
+    <string name="settings_contact">Contact</string>
+    <string name="settings_contact_subtitle">Report bugs or reach out on Telegram</string>
+    <string name="settings_support">Support</string>
+    <string name="settings_support_subtitle">Support Docora development</string>
+    <string name="settings_license">License</string>
+    <string name="settings_license_subtitle">Released under the MIT License • © 2026</string>
+    <string name="settings_made_with">Made with</string>
+    <string name="settings_by_author">by Sipun</string>
+    <string name="settings_support_docora">Support Docora</string>
+    <string name="settings_upi_title">UPI (India)</string>
+    <string name="settings_upi_subtitle">Instant payment via UPI</string>
+    <string name="settings_paypal_title">PayPal</string>
+    <string name="settings_paypal_subtitle">Donate internationally via PayPal</string>
+    <string name="settings_kofi_title">Ko-fi</string>
+    <string name="settings_kofi_subtitle">Buy me a coffee on Ko-fi</string>
+    <string name="settings_allowed">Allowed</string>
+    <string name="settings_allow">Allow</string>
+
+    <!-- Main Activity Dialogs -->
+    <string name="dialog_password_title">Password required</string>
+    <string name="dialog_password_message">Enter the password to open \"%1$s\".</string>
+    <string name="dialog_password_label">Password</string>
+    <string name="dialog_password_wrong">Incorrect password. Please try again.</string>
+    <string name="dialog_file_unavailable_title">File unavailable</string>
+    <string name="dialog_file_unavailable_message">\"%1$s\" can no longer be accessed. It may have been moved, deleted, or had its permission revoked.</string>
+    <string name="dialog_action_unavailable_title">Action unavailable</string>
 </resources>

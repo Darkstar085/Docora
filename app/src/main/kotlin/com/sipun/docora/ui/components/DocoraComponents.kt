@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -63,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sipun.docora.R
 import com.sipun.docora.model.DocCategory
 import com.sipun.docora.model.DocTab
 import com.sipun.docora.ui.theme.DocoraColors
@@ -109,15 +111,16 @@ fun DocoraTopBar(
                 color = DocoraColors.TextSecondary
             )
         }
+        val settingsLabel = stringResource(R.string.settings_title)
         IconButton(
             onClick = onSettingsClick,
             modifier = Modifier
                 .size(48.dp)
-                .semantics { contentDescription = "Settings" }
+                .semantics { contentDescription = settingsLabel }
         ) {
             Icon(
                 imageVector = DocoraIcons.Settings,
-                contentDescription = "Settings",
+                contentDescription = settingsLabel,
                 tint = DocoraColors.TextPrimary,
                 modifier = Modifier.size(24.dp)
             )
@@ -187,20 +190,21 @@ fun FloatingPillNavigation(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
+                            val tabLabel = stringResource(tab.labelRes)
                             Box(
                                 modifier = Modifier.size(24.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = icon,
-                                    contentDescription = tab.label,
+                                    contentDescription = tabLabel,
                                     tint = if (selected) DocoraColors.PrimaryPressed else DocoraColors.TextSecondary,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
                             Spacer(Modifier.height(3.dp))
                             Text(
-                                text = tab.label,
+                                text = tabLabel,
                                 fontSize = 11.sp,
                                 lineHeight = 13.sp,
                                 maxLines = 1,
@@ -251,7 +255,7 @@ fun FileTypeBadge(
                     drawPath(foldPath, color = Color.White.copy(alpha = 0.28f))
                 }
                 Text(
-                    text = "PDF",
+                    text = stringResource(R.string.category_pdf),
                     color = Color.White,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = (size.value * 0.28f).sp,
@@ -489,21 +493,21 @@ fun SettingsPlaceholderDialog(onDismiss: () -> Unit) {
         shape = RoundedCornerShape(22.dp),
         title = {
             Text(
-                text = "Settings",
+                text = stringResource(R.string.settings_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = DocoraColors.TextPrimary
             )
         },
         text = {
             Text(
-                text = "Settings will be available in a future update.",
+                text = stringResource(R.string.settings_placeholder_message),
                 style = MaterialTheme.typography.bodyLarge,
                 color = DocoraColors.TextSecondary
             )
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Back", color = DocoraColors.Primary, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.action_back), color = DocoraColors.Primary, fontWeight = FontWeight.SemiBold)
             }
         }
     )

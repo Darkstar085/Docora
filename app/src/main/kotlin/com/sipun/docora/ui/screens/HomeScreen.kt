@@ -22,10 +22,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sipun.docora.R
 import com.sipun.docora.model.SupportedFormatsSpec
 import com.sipun.docora.ui.components.DocoraIcons
 import com.sipun.docora.ui.components.DocoraTopBar
@@ -42,8 +44,8 @@ fun HomeScreen(
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         DocoraTopBar(
-            title = "Docora",
-            subtitle = "Your documents, in one place",
+            title = stringResource(R.string.app_name),
+            subtitle = stringResource(R.string.home_subtitle),
             onSettingsClick = onSettingsClick
         )
 
@@ -80,14 +82,14 @@ private fun OpenDocumentHero(
         OpenDocumentIllustration()
         Spacer(Modifier.height(16.dp))
         Text(
-            text = "Open a document",
+            text = stringResource(R.string.home_hero_title),
             style = MaterialTheme.typography.headlineMedium,
             color = DocoraColors.TextPrimary,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Read, edit and manage your documents.",
+            text = stringResource(R.string.home_hero_subtitle),
             style = MaterialTheme.typography.bodyLarge,
             color = DocoraColors.TextSecondary,
             textAlign = TextAlign.Center
@@ -116,7 +118,7 @@ private fun OpenDocumentHero(
             )
             Spacer(Modifier.width(10.dp))
             Text(
-                text = if (busy) "Opening…" else "Open",
+                text = stringResource(if (busy) R.string.home_opening else R.string.action_open),
                 color = DocoraColors.OnPrimary,
         fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold
@@ -136,7 +138,7 @@ private fun SupportedFormats() {
             color = DocoraColors.SurfaceSoft
         ) {
             Text(
-                text = "Supported formats",
+                text = stringResource(R.string.home_supported_formats),
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                 style = MaterialTheme.typography.labelMedium,
                 color = DocoraColors.TextPrimary

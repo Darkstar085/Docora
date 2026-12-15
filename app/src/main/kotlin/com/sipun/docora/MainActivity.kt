@@ -55,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -2498,11 +2499,11 @@ private fun DocoraApp(
             onDismissRequest = { passwordPrompt = null },
             containerColor = DocoraColors.Surface,
             shape = RoundedCornerShape(22.dp),
-            title = { Text("Password required", style = MaterialTheme.typography.titleLarge) },
+            title = { Text(stringResource(R.string.dialog_password_title), style = MaterialTheme.typography.titleLarge) },
             text = {
                 Column {
                     Text(
-                        "Enter the password to open \"${prompt.name}\".",
+                        stringResource(R.string.dialog_password_message, prompt.name),
                         style = MaterialTheme.typography.bodyMedium,
                         color = DocoraColors.TextSecondary
                     )
@@ -2510,7 +2511,7 @@ private fun DocoraApp(
                     OutlinedTextField(
                         value = passwordDraft,
                         onValueChange = { passwordDraft = it },
-                        label = { Text("Password") },
+                        label = { Text(stringResource(R.string.dialog_password_label)) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         isError = prompt.wrongPassword,
@@ -2519,7 +2520,7 @@ private fun DocoraApp(
                     if (prompt.wrongPassword) {
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "Incorrect password. Please try again.",
+                            stringResource(R.string.dialog_password_wrong),
                             style = MaterialTheme.typography.bodySmall,
                             color = DocoraColors.Error
                         )
@@ -2539,10 +2540,10 @@ private fun DocoraApp(
                             password = passwordDraft
                         )
                     }
-                ) { Text("Open") }
+                ) { Text(stringResource(R.string.action_open)) }
             },
             dismissButton = {
-                TextButton(onClick = { passwordPrompt = null }) { Text("Cancel") }
+                TextButton(onClick = { passwordPrompt = null }) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }
@@ -2552,10 +2553,10 @@ private fun DocoraApp(
             onDismissRequest = { unavailableRecent = null },
             containerColor = DocoraColors.Surface,
             shape = RoundedCornerShape(22.dp),
-            title = { Text("File unavailable", style = MaterialTheme.typography.titleLarge) },
+            title = { Text(stringResource(R.string.dialog_file_unavailable_title), style = MaterialTheme.typography.titleLarge) },
             text = {
                 Text(
-                    "\"${item.name}\" can no longer be accessed. It may have been moved, deleted, or had its permission revoked.",
+                    stringResource(R.string.dialog_file_unavailable_message, item.name),
                     style = MaterialTheme.typography.bodyLarge
                 )
             },
@@ -2570,10 +2571,10 @@ private fun DocoraApp(
                             }
                         }
                     }
-                ) { Text("Remove from Recent", color = DocoraColors.Error) }
+                ) { Text(stringResource(R.string.recent_remove), color = DocoraColors.Error) }
             },
             dismissButton = {
-                TextButton(onClick = { unavailableRecent = null }) { Text("Cancel") }
+                TextButton(onClick = { unavailableRecent = null }) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }
@@ -2583,10 +2584,10 @@ private fun DocoraApp(
             onDismissRequest = { openError = null },
             containerColor = DocoraColors.Surface,
             shape = RoundedCornerShape(22.dp),
-            title = { Text("Action unavailable", style = MaterialTheme.typography.titleLarge) },
+            title = { Text(stringResource(R.string.dialog_action_unavailable_title), style = MaterialTheme.typography.titleLarge) },
             text = { Text(message, style = MaterialTheme.typography.bodyLarge) },
             confirmButton = {
-                TextButton(onClick = { openError = null }) { Text("OK") }
+                TextButton(onClick = { openError = null }) { Text(stringResource(R.string.action_ok)) }
             }
         )
     }

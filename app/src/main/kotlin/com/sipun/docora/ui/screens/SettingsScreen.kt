@@ -50,6 +50,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -64,6 +65,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -161,8 +163,8 @@ fun SettingsScreen(
             .navigationBarsPadding()
     ) {
         SettingsTopBar(
-            title = "Settings",
-            subtitle = "Make Docora feel at home.",
+            title = stringResource(R.string.settings_title),
+            subtitle = stringResource(R.string.settings_subtitle),
             onBack = onBack
         )
 
@@ -176,20 +178,20 @@ fun SettingsScreen(
             SettingsGroupedCard {
                 SettingsRow(
                     icon = Icons.Rounded.Palette,
-                    title = "Appearance",
-                    subtitle = "Theme, dynamic color, and accents",
+                    title = stringResource(R.string.settings_appearance),
+                    subtitle = stringResource(R.string.settings_appearance_subtitle),
                     onClick = { subPage = SettingsSubPage.APPEARANCE }
                 )
                 SettingsRow(
                     icon = Icons.Rounded.VerifiedUser,
-                    title = "Permissions",
-                    subtitle = "Storage access and app updates",
+                    title = stringResource(R.string.settings_permissions),
+                    subtitle = stringResource(R.string.settings_permissions_subtitle),
                     onClick = { subPage = SettingsSubPage.PERMISSIONS }
                 )
                 SettingsRow(
                     icon = Icons.Rounded.Info,
-                    title = "About",
-                    subtitle = "App info, updates, and project links",
+                    title = stringResource(R.string.settings_about),
+                    subtitle = stringResource(R.string.settings_about_subtitle),
                     onClick = { subPage = SettingsSubPage.ABOUT }
                 )
             }
@@ -222,7 +224,7 @@ private fun AppearanceScreen(
             .navigationBarsPadding()
     ) {
         SettingsTopBar(
-            title = "Appearance",
+            title = stringResource(R.string.settings_appearance),
             subtitle = null,
             onBack = onBack
         )
@@ -236,7 +238,7 @@ private fun AppearanceScreen(
         ) {
             SettingsGroupedCard {
                 Text(
-                    text = "THEME",
+                    text = stringResource(R.string.settings_theme_section),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = DocoraColors.Primary,
@@ -271,7 +273,7 @@ private fun AppearanceScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        text = mode.label,
+                                        text = stringResource(mode.labelRes),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                                         color = if (active) DocoraColors.OnPrimary else DocoraColors.TextSecondary
@@ -282,31 +284,44 @@ private fun AppearanceScreen(
                     }
                 }
 
+                val switchColors = SwitchDefaults.colors(
+                    checkedThumbColor = DocoraColors.OnPrimary,
+                    checkedTrackColor = DocoraColors.Primary,
+                    checkedBorderColor = Color.Transparent,
+                    uncheckedThumbColor = DocoraColors.TextSecondary,
+                    uncheckedTrackColor = DocoraColors.SurfaceTinted,
+                    uncheckedBorderColor = DocoraColors.Outline
+                )
+
                 AnimatedVisibility(visible = isDarkTheme) {
                     SettingsRow(
                         icon = Icons.Rounded.DarkMode,
-                        title = "Pure black",
-                        subtitle = "Use true #000000 OLED dark surfaces",
+                        title = stringResource(R.string.settings_pure_black),
+                        subtitle = stringResource(R.string.settings_pure_black_subtitle),
                         trailing = {
                             Switch(
                                 checked = themeState.pureBlack,
-                                onCheckedChange = onPureBlackChange
+                                onCheckedChange = onPureBlackChange,
+                                colors = switchColors
                             )
-                        }
+                        },
+                        onClick = { onPureBlackChange(!themeState.pureBlack) }
                     )
                 }
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     SettingsRow(
                         icon = Icons.Rounded.Palette,
-                        title = "Dynamic color",
-                        subtitle = "Adapt app colors to your wallpaper",
+                        title = stringResource(R.string.settings_dynamic_color),
+                        subtitle = stringResource(R.string.settings_dynamic_color_subtitle),
                         trailing = {
                             Switch(
                                 checked = themeState.dynamicColor,
-                                onCheckedChange = onDynamicColorChange
+                                onCheckedChange = onDynamicColorChange,
+                                colors = switchColors
                             )
-                        }
+                        },
+                        onClick = { onDynamicColorChange(!themeState.dynamicColor) }
                     )
                 }
 
@@ -320,7 +335,7 @@ private fun AppearanceScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "Accent color",
+                            text = stringResource(R.string.settings_accent_color),
                             style = MaterialTheme.typography.titleMedium,
                             color = DocoraColors.TextPrimary
                         )
@@ -349,7 +364,7 @@ private fun AppearanceScreen(
                                     if (selected) {
                                         Icon(
                                             imageVector = Icons.Rounded.Check,
-                                            contentDescription = "Selected accent",
+                                            contentDescription = stringResource(R.string.settings_selected_accent),
                                             tint = if (swatchColor.luminance() > 0.6f) Color.Black else Color.White,
                                             modifier = Modifier.size(20.dp)
                                         )
@@ -381,7 +396,7 @@ private fun PermissionsScreen(
             .navigationBarsPadding()
     ) {
         SettingsTopBar(
-            title = "Permissions",
+            title = stringResource(R.string.settings_permissions),
             subtitle = null,
             onBack = onBack
         )
@@ -396,15 +411,15 @@ private fun PermissionsScreen(
             SettingsGroupedCard {
                 SettingsPermissionRow(
                     icon = Icons.Rounded.Folder,
-                    title = "All-files storage",
-                    subtitle = "Scan device folders directly for supported documents",
+                    title = stringResource(R.string.settings_perm_storage_title),
+                    subtitle = stringResource(R.string.settings_perm_storage_subtitle),
                     allowed = hasStoragePermission,
                     onClick = onRequestStoragePermission
                 )
                 SettingsPermissionRow(
                     icon = Icons.Rounded.SystemUpdate,
-                    title = "Install app updates",
-                    subtitle = "Allow Docora to install APK releases directly",
+                    title = stringResource(R.string.settings_perm_install_title),
+                    subtitle = stringResource(R.string.settings_perm_install_subtitle),
                     allowed = canInstallUpdates,
                     onClick = onOpenInstallPermissionSettings
                 )
@@ -432,7 +447,7 @@ private fun AboutScreen(
             .navigationBarsPadding()
     ) {
         SettingsTopBar(
-            title = "About",
+            title = stringResource(R.string.settings_about),
             subtitle = null,
             onBack = onBack
         )
@@ -468,7 +483,7 @@ private fun AboutScreen(
                         if (appIcon != null) {
                             Image(
                                 bitmap = appIcon,
-                                contentDescription = "Docora",
+                                contentDescription = stringResource(R.string.app_name),
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .padding(6.dp)
@@ -478,7 +493,7 @@ private fun AboutScreen(
                     }
                     Spacer(Modifier.height(14.dp))
                     Text(
-                        text = "Docora",
+                        text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         color = DocoraColors.TextPrimary
@@ -489,7 +504,7 @@ private fun AboutScreen(
                         color = DocoraColors.PrimaryContainer
                     ) {
                         Text(
-                            text = "Version $currentVersion",
+                            text = stringResource(R.string.settings_version, currentVersion),
                             style = MaterialTheme.typography.labelMedium,
                             color = DocoraColors.PrimaryPressed,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
@@ -497,7 +512,7 @@ private fun AboutScreen(
                     }
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        text = "A fast offline document viewer & editor for Android.",
+                        text = stringResource(R.string.settings_about_tagline),
                         style = MaterialTheme.typography.bodyMedium,
                         color = DocoraColors.TextSecondary,
                         textAlign = TextAlign.Center
@@ -522,10 +537,10 @@ private fun AboutScreen(
                                 strokeWidth = 2.dp
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text("Checking…", color = DocoraColors.OnPrimary)
+                            Text(stringResource(R.string.update_checking), color = DocoraColors.OnPrimary)
                         } else {
                             Text(
-                                text = "Check for updates",
+                                text = stringResource(R.string.update_check_for_updates),
                                 color = DocoraColors.OnPrimary,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -533,7 +548,7 @@ private fun AboutScreen(
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "Tap to check GitHub Releases for a newer build",
+                        text = stringResource(R.string.settings_check_updates_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = DocoraColors.TextSecondary,
                         textAlign = TextAlign.Center
@@ -543,7 +558,7 @@ private fun AboutScreen(
 
             Spacer(Modifier.height(20.dp))
             Text(
-                text = "GET INVOLVED",
+                text = stringResource(R.string.settings_get_involved),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = DocoraColors.Primary,
@@ -553,8 +568,8 @@ private fun AboutScreen(
             SettingsGroupedCard {
                 SettingsRow(
                     icon = ImageVector.vectorResource(R.drawable.ic_github),
-                    title = "Source",
-                    subtitle = "View source code on GitHub",
+                    title = stringResource(R.string.settings_source),
+                    subtitle = stringResource(R.string.settings_source_subtitle),
                     onClick = {
                         runCatching {
                             context.startActivity(
@@ -565,8 +580,8 @@ private fun AboutScreen(
                 )
                 SettingsRow(
                     icon = Icons.Rounded.BugReport,
-                    title = "Contact",
-                    subtitle = "Report bugs or reach out on Telegram",
+                    title = stringResource(R.string.settings_contact),
+                    subtitle = stringResource(R.string.settings_contact_subtitle),
                     onClick = {
                         runCatching {
                             context.startActivity(
@@ -577,14 +592,14 @@ private fun AboutScreen(
                 )
                 SettingsRow(
                     icon = Icons.Rounded.Favorite,
-                    title = "Support",
-                    subtitle = "Support Docora development",
+                    title = stringResource(R.string.settings_support),
+                    subtitle = stringResource(R.string.settings_support_subtitle),
                     onClick = { showSupportSheet = true }
                 )
                 SettingsRow(
                     icon = Icons.Rounded.Info,
-                    title = "License",
-                    subtitle = "Released under the MIT License • © 2026",
+                    title = stringResource(R.string.settings_license),
+                    subtitle = stringResource(R.string.settings_license_subtitle),
                     onClick = {
                         runCatching {
                             context.startActivity(
@@ -606,7 +621,7 @@ private fun AboutScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Made with",
+                    text = stringResource(R.string.settings_made_with),
                     style = MaterialTheme.typography.bodySmall,
                     color = DocoraColors.TextSecondary
                 )
@@ -618,7 +633,7 @@ private fun AboutScreen(
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    text = "by Sipun",
+                    text = stringResource(R.string.settings_by_author),
                     style = MaterialTheme.typography.bodySmall,
                     color = DocoraColors.TextSecondary
                 )
@@ -640,7 +655,7 @@ private fun AboutScreen(
                     .padding(bottom = 28.dp)
             ) {
                 Text(
-                    text = "Support Docora",
+                    text = stringResource(R.string.settings_support_docora),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = DocoraColors.TextPrimary,
@@ -649,8 +664,8 @@ private fun AboutScreen(
                 SettingsGroupedCard {
                     SettingsRow(
                         icon = ImageVector.vectorResource(R.drawable.ic_upi),
-                        title = "UPI (India)",
-                        subtitle = "Instant payment via UPI",
+                        title = stringResource(R.string.settings_upi_title),
+                        subtitle = stringResource(R.string.settings_upi_subtitle),
                         onClick = {
                             showSupportSheet = false
                             runCatching {
@@ -665,8 +680,8 @@ private fun AboutScreen(
                     )
                     SettingsRow(
                         icon = ImageVector.vectorResource(R.drawable.ic_paypal),
-                        title = "PayPal",
-                        subtitle = "Donate internationally via PayPal",
+                        title = stringResource(R.string.settings_paypal_title),
+                        subtitle = stringResource(R.string.settings_paypal_subtitle),
                         onClick = {
                             showSupportSheet = false
                             runCatching {
@@ -678,8 +693,8 @@ private fun AboutScreen(
                     )
                     SettingsRow(
                         icon = ImageVector.vectorResource(R.drawable.ic_kofi),
-                        title = "Ko-fi",
-                        subtitle = "Buy me a coffee on Ko-fi",
+                        title = stringResource(R.string.settings_kofi_title),
+                        subtitle = stringResource(R.string.settings_kofi_subtitle),
                         onClick = {
                             showSupportSheet = false
                             runCatching {
@@ -707,15 +722,16 @@ private fun SettingsTopBar(
             .padding(start = 8.dp, end = 20.dp, top = 12.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        val backLabel = stringResource(R.string.action_back)
         IconButton(
             onClick = onBack,
             modifier = Modifier
                 .size(48.dp)
-                .semantics { contentDescription = "Back" }
+                .semantics { contentDescription = backLabel }
         ) {
             Icon(
                 imageVector = DocoraIcons.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = backLabel,
                 tint = DocoraColors.TextPrimary
             )
         }
@@ -826,7 +842,7 @@ private fun SettingsPermissionRow(
                 color = if (allowed) DocoraColors.PrimaryContainer else DocoraColors.Primary
             ) {
                 Text(
-                    text = if (allowed) "Allowed" else "Allow",
+                    text = stringResource(if (allowed) R.string.settings_allowed else R.string.settings_allow),
                     style = MaterialTheme.typography.labelMedium,
                     color = if (allowed) DocoraColors.PrimaryPressed else DocoraColors.OnPrimary,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)

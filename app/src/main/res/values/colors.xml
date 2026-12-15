@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#1E293B</color>
+    <color name="docora_primary">#7050B8</color>
+    <color name="docora_background">#FBF8FF</color>
 </resources>

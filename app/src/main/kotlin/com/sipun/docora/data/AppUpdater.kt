@@ -53,8 +53,8 @@ class AppUpdater(private val context: Context) {
     fun currentVersionName(): String =
         runCatching {
             @Suppress("DEPRECATION")
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0.0"
-        }.getOrDefault("1.0.0")
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "1.0"
+        }.getOrDefault("1.0")
 
     fun canInstallPackages(): Boolean =
         context.packageManager.canRequestPackageInstalls()

@@ -47,6 +47,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -54,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sipun.docora.R
 import com.sipun.docora.model.DeviceDocument
 import com.sipun.docora.model.DocCategory
 import com.sipun.docora.model.FileViewMode
@@ -99,8 +102,8 @@ fun FilesScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
         DocoraTopBar(
-            title = "Files",
-            subtitle = "Documents on your device",
+            title = stringResource(R.string.tab_files),
+            subtitle = stringResource(R.string.files_subtitle),
             onSettingsClick = onSettingsClick
         )
 
@@ -116,8 +119,8 @@ fun FilesScreen(
         when {
             isScanning && documents.isEmpty() -> {
                 FileLibraryState(
-                    title = "Scanning documents…",
-                    message = "Looking through device storage for supported files.",
+                    title = stringResource(R.string.files_scanning_title),
+                    message = stringResource(R.string.files_scanning_message),
                     isLoading = true,
                     primaryLabel = null,
                     onPrimaryClick = null,
@@ -127,12 +130,12 @@ fun FilesScreen(
             }
             scanError != null && documents.isEmpty() -> {
                 FileLibraryState(
-                    title = "Unable to scan documents",
+                    title = stringResource(R.string.files_scan_error_title),
                     message = scanError,
                     isLoading = false,
-                    primaryLabel = "Retry",
+                    primaryLabel = stringResource(R.string.action_retry),
                     onPrimaryClick = onRescan,
-                    secondaryLabel = if (!hasStoragePermission) "Grant permission" else "Add folder",
+                    secondaryLabel = stringResource(if (!hasStoragePermission) R.string.files_grant_permission else R.string.files_add_folder),
                     onSecondaryClick = if (!hasStoragePermission) onRequestStoragePermission else onAddFolder
                 )
             }
@@ -140,34 +143,34 @@ fun FilesScreen(
                 when {
                     filterCategory != null -> {
                         FileLibraryState(
-                            title = "No matching files",
-                            message = "No ${filterCategory.filterLabel.lowercase()} found on your device.",
+                            title = stringResource(R.string.files_no_matching_title),
+                            message = stringResource(R.string.files_no_matching_message, stringResource(filterCategory.filterLabelRes).lowercase()),
                             isLoading = false,
-                            primaryLabel = "Show all files",
+                            primaryLabel = stringResource(R.string.files_show_all),
                             onPrimaryClick = { onFilterChange(null) },
-                            secondaryLabel = "Rescan",
+                            secondaryLabel = stringResource(R.string.files_rescan),
                             onSecondaryClick = onRescan
                         )
                     }
                     !hasStoragePermission && !hasFolderAccess -> {
                         FileLibraryState(
-                            title = "Allow all files access",
-                            message = "Grant storage permission so Docora can scan and list all documents on your device directly.",
+                            title = stringResource(R.string.files_allow_access_title),
+                            message = stringResource(R.string.files_allow_access_message),
                             isLoading = false,
-                            primaryLabel = "Grant permission",
+                            primaryLabel = stringResource(R.string.files_grant_permission),
                             onPrimaryClick = onRequestStoragePermission,
-                            secondaryLabel = "Add folder",
+                            secondaryLabel = stringResource(R.string.files_add_folder),
                             onSecondaryClick = onAddFolder
                         )
                     }
                     else -> {
                         FileLibraryState(
-                            title = "No documents found",
-                            message = "No supported documents were found in your accessible storage.",
+                            title = stringResource(R.string.files_none_found_title),
+                            message = stringResource(R.string.files_none_found_message),
                             isLoading = false,
-                            primaryLabel = "Rescan",
+                            primaryLabel = stringResource(R.string.files_rescan),
                             onPrimaryClick = onRescan,
-                            secondaryLabel = if (!hasStoragePermission) "Grant permission" else "Add folder",
+                            secondaryLabel = stringResource(if (!hasStoragePermission) R.string.files_grant_permission else R.string.files_add_folder),
                             onSecondaryClick = if (!hasStoragePermission) onRequestStoragePermission else onAddFolder
                         )
                     }
@@ -191,12 +194,12 @@ fun FilesScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Allow all-files access",
+                                    text = stringResource(R.string.files_banner_title),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = DocoraColors.TextPrimary
                                 )
                                 Text(
-                                    text = "Scan all device folders directly without picking folders.",
+                                    text = stringResource(R.string.files_banner_subtitle),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = DocoraColors.TextSecondary
                                 )
@@ -211,15 +214,16 @@ fun FilesScreen(
                                 ),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                             ) {
-                                Text("Grant", fontSize = 12.sp)
+                                Text(stringResource(R.string.files_grant), fontSize = 12.sp)
                             }
                         }
                     }
                 }
 
-                val folderGroups = remember(documents) {
+                val internalStorageLabel = stringResource(R.string.files_internal_storage)
+                val folderGroups = remember(documents, internalStorageLabel) {
                     documents
-                        .groupBy { it.sourceLabel.ifBlank { "Internal storage" } }
+                        .groupBy { it.sourceLabel.ifBlank { internalStorageLabel } }
                         .entries
                         .sortedBy { it.key.substringAfterLast('/').lowercase() }
                 }
@@ -230,10 +234,12 @@ fun FilesScreen(
                         .padding(horizontal = 20.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val filesStr = pluralStringResource(R.plurals.files_count, documents.size, documents.size)
                     val countText = if (viewMode == FileViewMode.FOLDERS) {
-                        "${documents.size} ${if (documents.size == 1) "file" else "files"} · ${folderGroups.size} ${if (folderGroups.size == 1) "folder" else "folders"}"
+                        val foldersStr = pluralStringResource(R.plurals.folders_count, folderGroups.size, folderGroups.size)
+                        stringResource(R.string.files_count_folders, filesStr, foldersStr)
                     } else {
-                        "${documents.size} ${if (documents.size == 1) "file" else "files"} found"
+                        stringResource(R.string.files_count_found, filesStr)
                     }
                     Text(
                         text = countText,
@@ -246,18 +252,19 @@ fun FilesScreen(
                             onClick = onAddFolder,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                         ) {
-                            Text("Add folder", fontSize = 12.sp, color = DocoraColors.Primary)
+                            Text(stringResource(R.string.files_add_folder), fontSize = 12.sp, color = DocoraColors.Primary)
                         }
                     }
+                    val rescanCd = stringResource(R.string.files_rescan_cd)
                     IconButton(
                         onClick = onRescan,
                         modifier = Modifier
                             .size(40.dp)
-                            .semantics { contentDescription = "Rescan files" }
+                            .semantics { contentDescription = rescanCd }
                     ) {
                         Icon(
                             imageVector = DocoraIcons.Refresh,
-                            contentDescription = "Rescan files",
+                            contentDescription = rescanCd,
                             tint = DocoraColors.Primary,
                             modifier = Modifier.size(18.dp)
                         )
@@ -313,18 +320,18 @@ fun FilesScreen(
             onDismissRequest = { detailsTarget = null },
             containerColor = DocoraColors.Surface,
             shape = RoundedCornerShape(22.dp),
-            title = { Text("Document details", style = MaterialTheme.typography.titleLarge) },
+            title = { Text(stringResource(R.string.details_title), style = MaterialTheme.typography.titleLarge) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Name: ${doc.name}", style = MaterialTheme.typography.bodyMedium, color = DocoraColors.TextPrimary)
-                    Text("Type: ${doc.category.label} (.${doc.extension.uppercase()})", style = MaterialTheme.typography.bodyMedium)
-                    Text("Size: ${formatFileSize(doc.sizeBytes)}", style = MaterialTheme.typography.bodyMedium)
-                    Text("Modified: ${formatModifiedDate(doc.modifiedMillis)}", style = MaterialTheme.typography.bodyMedium)
-                    Text("Source: ${doc.sourceLabel}", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.details_name, doc.name), style = MaterialTheme.typography.bodyMedium, color = DocoraColors.TextPrimary)
+                    Text(stringResource(R.string.details_type, stringResource(doc.category.labelRes), doc.extension.uppercase()), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.details_size, formatFileSize(doc.sizeBytes)), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.details_modified, formatModifiedDate(doc.modifiedMillis)), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.details_source, doc.sourceLabel), style = MaterialTheme.typography.bodyMedium)
                 }
             },
             confirmButton = {
-                TextButton(onClick = { detailsTarget = null }) { Text("Close") }
+                TextButton(onClick = { detailsTarget = null }) { Text(stringResource(R.string.action_close)) }
             }
         )
     }
@@ -334,12 +341,12 @@ fun FilesScreen(
             onDismissRequest = { renameTarget = null },
             containerColor = DocoraColors.Surface,
             shape = RoundedCornerShape(22.dp),
-            title = { Text("Rename document", style = MaterialTheme.typography.titleLarge) },
+            title = { Text(stringResource(R.string.files_rename_title), style = MaterialTheme.typography.titleLarge) },
             text = {
                 OutlinedTextField(
                     value = renameInput,
                     onValueChange = { renameInput = it },
-                    label = { Text("File name") },
+                    label = { Text(stringResource(R.string.files_file_name_label)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -351,10 +358,10 @@ fun FilesScreen(
                         renameTarget = null
                     },
                     enabled = renameInput.isNotBlank()
-                ) { Text("Rename") }
+                ) { Text(stringResource(R.string.action_rename)) }
             },
             dismissButton = {
-                TextButton(onClick = { renameTarget = null }) { Text("Cancel") }
+                TextButton(onClick = { renameTarget = null }) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }
@@ -364,10 +371,10 @@ fun FilesScreen(
             onDismissRequest = { deleteTarget = null },
             containerColor = DocoraColors.Surface,
             shape = RoundedCornerShape(22.dp),
-            title = { Text("Delete document?", style = MaterialTheme.typography.titleLarge) },
+            title = { Text(stringResource(R.string.files_delete_title), style = MaterialTheme.typography.titleLarge) },
             text = {
                 Text(
-                    "\"${doc.name}\" will be permanently removed from your device.",
+                    stringResource(R.string.files_delete_message, doc.name),
                     style = MaterialTheme.typography.bodyLarge
                 )
             },
@@ -377,10 +384,10 @@ fun FilesScreen(
                         onDeleteDocument(doc)
                         deleteTarget = null
                     }
-                ) { Text("Delete", color = DocoraColors.Error) }
+                ) { Text(stringResource(R.string.action_delete), color = DocoraColors.Error) }
             },
             dismissButton = {
-                TextButton(onClick = { deleteTarget = null }) { Text("Cancel") }
+                TextButton(onClick = { deleteTarget = null }) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }
@@ -407,7 +414,7 @@ private fun FileLayoutToolbar(
     ) {
         Box {
             SortMenuChip(
-                label = "Sort",
+                label = stringResource(R.string.files_sort),
                 icon = DocoraIcons.Sort,
                 active = sortOption != SortOption.DATE_NEWEST,
                 onClick = { sortExpanded = true }
@@ -421,7 +428,7 @@ private fun FileLayoutToolbar(
                     DropdownMenuItem(
                         text = {
                             Text(
-                                text = option.label,
+                                text = stringResource(option.labelRes),
                                 fontWeight = if (option == sortOption) FontWeight.SemiBold else FontWeight.Normal,
                                 color = if (option == sortOption) DocoraColors.Primary else DocoraColors.TextPrimary
                             )
@@ -437,7 +444,7 @@ private fun FileLayoutToolbar(
 
         Box(modifier = Modifier.weight(1f)) {
             SortMenuChip(
-                label = filterCategory?.filterLabel ?: "Filter",
+                label = filterCategory?.let { stringResource(it.filterLabelRes) } ?: stringResource(R.string.files_filter),
                 icon = DocoraIcons.Filter,
                 active = filterCategory != null,
                 onClick = { filterExpanded = true }
@@ -450,7 +457,7 @@ private fun FileLayoutToolbar(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = "All supported files",
+                            text = stringResource(R.string.files_all_supported),
                             fontWeight = if (filterCategory == null) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (filterCategory == null) DocoraColors.Primary else DocoraColors.TextPrimary
                         )
@@ -464,7 +471,7 @@ private fun FileLayoutToolbar(
                     DropdownMenuItem(
                         text = {
                             Text(
-                                text = category.filterLabel,
+                                text = stringResource(category.filterLabelRes),
                                 fontWeight = if (filterCategory == category) FontWeight.SemiBold else FontWeight.Normal,
                                 color = if (filterCategory == category) DocoraColors.Primary else DocoraColors.TextPrimary
                             )
@@ -533,9 +540,9 @@ private fun FileViewToggle(
     onViewModeChange: (FileViewMode) -> Unit
 ) {
     val options = listOf(
-        Triple(FileViewMode.LIST, DocoraIcons.ListView, "List view"),
-        Triple(FileViewMode.GRID, DocoraIcons.GridView, "Grid view"),
-        Triple(FileViewMode.FOLDERS, DocoraIcons.Folder, "Folder view")
+        Triple(FileViewMode.LIST, DocoraIcons.ListView, stringResource(R.string.files_view_list)),
+        Triple(FileViewMode.GRID, DocoraIcons.GridView, stringResource(R.string.files_view_grid)),
+        Triple(FileViewMode.FOLDERS, DocoraIcons.Folder, stringResource(R.string.files_view_folders))
     )
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -659,7 +666,7 @@ private fun FolderFileList(
                         Spacer(Modifier.width(8.dp))
                         Icon(
                             imageVector = DocoraIcons.ChevronDown,
-                            contentDescription = if (isExpanded) "Collapse folder" else "Expand folder",
+                            contentDescription = stringResource(if (isExpanded) R.string.files_collapse_folder else R.string.files_expand_folder),
                             tint = DocoraColors.TextSecondary,
                             modifier = Modifier
                                 .size(20.dp)
@@ -767,15 +774,16 @@ private fun FileListRow(
                 )
             }
             Box {
+                val moreActionsFor = stringResource(R.string.action_more_actions_for, doc.name)
                 IconButton(
                     onClick = { menuExpanded = true },
                     modifier = Modifier
                         .size(48.dp)
-                        .semantics { contentDescription = "More actions for ${doc.name}" }
+                        .semantics { contentDescription = moreActionsFor }
                 ) {
                     Icon(
                         imageVector = DocoraIcons.MoreVert,
-                        contentDescription = "More actions",
+                        contentDescription = stringResource(R.string.action_more_actions),
                         tint = DocoraColors.TextSecondary,
                         modifier = Modifier.size(20.dp)
                     )
@@ -866,15 +874,16 @@ private fun FileGridCard(
             ) {
                 FileTypeBadge(category = doc.category, size = 44.dp)
                 Box {
+                    val moreActionsFor = stringResource(R.string.action_more_actions_for, doc.name)
                     IconButton(
                         onClick = { menuExpanded = true },
                         modifier = Modifier
                             .size(40.dp)
-                            .semantics { contentDescription = "More actions for ${doc.name}" }
+                            .semantics { contentDescription = moreActionsFor }
                     ) {
                         Icon(
                             imageVector = DocoraIcons.MoreVert,
-                            contentDescription = "More actions",
+                            contentDescription = stringResource(R.string.action_more_actions),
                             tint = DocoraColors.TextSecondary,
                             modifier = Modifier.size(18.dp)
                         )
@@ -929,14 +938,14 @@ private fun DocumentOverflowMenu(
         containerColor = DocoraColors.Surface
     ) {
         DropdownMenuItem(
-            text = { Text("Open") },
+            text = { Text(stringResource(R.string.action_open)) },
             onClick = {
                 onDismiss()
                 onOpen()
             }
         )
         DropdownMenuItem(
-            text = { Text("Share") },
+            text = { Text(stringResource(R.string.action_share)) },
             onClick = {
                 onDismiss()
                 onShare()
@@ -944,14 +953,14 @@ private fun DocumentOverflowMenu(
         )
         if (canModify) {
             DropdownMenuItem(
-                text = { Text("Rename") },
+                text = { Text(stringResource(R.string.action_rename)) },
                 onClick = {
                     onDismiss()
                     onRename()
                 }
             )
             DropdownMenuItem(
-                text = { Text("Delete", color = DocoraColors.Error) },
+                text = { Text(stringResource(R.string.action_delete), color = DocoraColors.Error) },
                 onClick = {
                     onDismiss()
                     onDelete()
@@ -959,7 +968,7 @@ private fun DocumentOverflowMenu(
             )
         }
         DropdownMenuItem(
-            text = { Text("Details") },
+            text = { Text(stringResource(R.string.action_details)) },
             onClick = {
                 onDismiss()
                 onDetails()

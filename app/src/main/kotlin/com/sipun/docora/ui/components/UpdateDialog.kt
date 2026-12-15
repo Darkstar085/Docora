@@ -38,9 +38,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sipun.docora.R
 import com.sipun.docora.data.AppReleaseInfo
 import com.sipun.docora.model.formatFileSize
 import com.sipun.docora.ui.theme.DocoraColors
@@ -58,7 +60,7 @@ fun SettingsDialog(
         shape = RoundedCornerShape(26.dp),
         title = {
             Text(
-                text = "Settings",
+                text = stringResource(R.string.settings_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = DocoraColors.TextPrimary
             )
@@ -88,12 +90,12 @@ fun SettingsDialog(
                             Spacer(Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "App updates",
+                                    text = stringResource(R.string.update_app_updates),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = DocoraColors.TextPrimary
                                 )
                                 Text(
-                                    text = "Current version v$currentVersion",
+                                    text = stringResource(R.string.update_current_version, currentVersion),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = DocoraColors.TextSecondary
                                 )
@@ -116,9 +118,9 @@ fun SettingsDialog(
                                     strokeWidth = 2.dp
                                 )
                                 Spacer(Modifier.width(8.dp))
-                                Text("Checking…", color = DocoraColors.OnPrimary)
+                                Text(stringResource(R.string.update_checking), color = DocoraColors.OnPrimary)
                             } else {
-                                Text("Check for updates", color = DocoraColors.OnPrimary)
+                                Text(stringResource(R.string.update_check_for_updates), color = DocoraColors.OnPrimary)
                             }
                         }
                     }
@@ -127,7 +129,7 @@ fun SettingsDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close", color = DocoraColors.Primary, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.action_close), color = DocoraColors.Primary, fontWeight = FontWeight.SemiBold)
             }
         }
     )
@@ -156,7 +158,7 @@ fun UpdateAvailableDialog(
         },
         title = {
             Text(
-                text = if (isDownloaded) "Update ready" else "Update available",
+                text = stringResource(if (isDownloaded) R.string.update_ready else R.string.update_available),
                 fontWeight = FontWeight.Bold,
                 fontSize = 22.sp,
                 color = DocoraColors.TextPrimary
@@ -168,7 +170,7 @@ fun UpdateAvailableDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Docora v${release.versionName} is ready (you have v$currentVersion).",
+                    text = stringResource(R.string.update_version_ready_summary, release.versionName, currentVersion),
                     style = MaterialTheme.typography.bodyMedium,
                     color = DocoraColors.TextSecondary
                 )
@@ -184,18 +186,18 @@ fun UpdateAvailableDialog(
                     ) {
                         UpdateInfoRow(
                             icon = Icons.Rounded.NewReleases,
-                            label = "Version",
+                            label = stringResource(R.string.update_label_version),
                             value = "v${release.versionName}"
                         )
                         UpdateInfoRow(
                             icon = Icons.Rounded.Inventory2,
-                            label = "Download size",
+                            label = stringResource(R.string.update_label_download_size),
                             value = if (release.apkSizeBytes > 0L) formatFileSize(release.apkSizeBytes) else "—"
                         )
                         release.releaseDate?.let { date ->
                             UpdateInfoRow(
                                 icon = Icons.Rounded.CalendarToday,
-                                label = "Released",
+                                label = stringResource(R.string.update_label_released),
                                 value = date
                             )
                         }
@@ -204,7 +206,7 @@ fun UpdateAvailableDialog(
                 if (release.notes.isNotBlank()) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = "What's new",
+                            text = stringResource(R.string.update_whats_new),
                             style = MaterialTheme.typography.labelLarge,
                             color = DocoraColors.TextPrimary
                         )
@@ -235,7 +237,7 @@ fun UpdateAvailableDialog(
                     border = BorderStroke(1.dp, DocoraColors.Outline),
                     contentPadding = PaddingValues(horizontal = 12.dp)
                 ) {
-                    Text("Later", color = DocoraColors.TextPrimary, maxLines = 1, softWrap = false)
+                    Text(stringResource(R.string.update_later), color = DocoraColors.TextPrimary, maxLines = 1, softWrap = false)
                 }
                 Button(
                     onClick = if (isDownloaded) onInstall else onDownloadOrOpen,
@@ -257,11 +259,13 @@ fun UpdateAvailableDialog(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = when {
-                            isDownloaded -> "Install"
-                            release.apkUrl != null -> "Download"
-                            else -> "Open"
-                        },
+                        text = stringResource(
+                            when {
+                                isDownloaded -> R.string.update_install
+                                release.apkUrl != null -> R.string.update_download
+                                else -> R.string.action_open
+                            }
+                        ),
                         color = DocoraColors.OnPrimary,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -301,7 +305,7 @@ fun DownloadProgressDialog(
         },
         title = {
             Text(
-                text = "Downloading update",
+                text = stringResource(R.string.update_downloading),
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
                 color = DocoraColors.TextPrimary
@@ -313,7 +317,7 @@ fun DownloadProgressDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Docora v$versionName",
+                    text = stringResource(R.string.update_version_name, versionName),
                     style = MaterialTheme.typography.bodyMedium,
                     color = DocoraColors.TextSecondary
                 )
@@ -369,7 +373,7 @@ fun DownloadProgressDialog(
                 shape = RoundedCornerShape(14.dp),
                 border = BorderStroke(1.dp, DocoraColors.Outline)
             ) {
-                Text("Cancel", color = DocoraColors.TextPrimary)
+                Text(stringResource(R.string.action_cancel), color = DocoraColors.TextPrimary)
             }
         }
     )
@@ -394,7 +398,7 @@ fun UpToDateDialog(
         },
         title = {
             Text(
-                text = "You're up to date",
+                text = stringResource(R.string.update_up_to_date_title),
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
                 color = DocoraColors.TextPrimary
@@ -402,7 +406,7 @@ fun UpToDateDialog(
         },
         text = {
             Text(
-                text = "Docora v$currentVersion is already the latest version.",
+                text = stringResource(R.string.update_up_to_date_message, currentVersion),
                 style = MaterialTheme.typography.bodyMedium,
                 color = DocoraColors.TextSecondary
             )
@@ -416,7 +420,7 @@ fun UpToDateDialog(
                     contentColor = DocoraColors.OnPrimary
                 )
             ) {
-                Text("OK", color = DocoraColors.OnPrimary)
+                Text(stringResource(R.string.action_ok), color = DocoraColors.OnPrimary)
             }
         }
     )

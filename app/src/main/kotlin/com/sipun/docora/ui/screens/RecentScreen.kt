@@ -38,12 +38,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.sipun.docora.R
 import com.sipun.docora.model.DocCategory
 import com.sipun.docora.model.RecentDocument
 import com.sipun.docora.model.RecentGroup
@@ -86,8 +88,8 @@ fun RecentScreen(
 
     Column(modifier = modifier.fillMaxSize()) {
         DocoraTopBar(
-            title = "Recent",
-            subtitle = "Recently opened documents",
+            title = stringResource(R.string.tab_recent),
+            subtitle = stringResource(R.string.recent_subtitle),
             onSettingsClick = onSettingsClick
         )
 
@@ -106,18 +108,24 @@ fun RecentScreen(
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = if (selectedCategory == null) "No recent documents" else "No recent ${selectedCategory.label.lowercase()} files",
+                    text = if (selectedCategory == null) {
+                        stringResource(R.string.recent_empty_title)
+                    } else {
+                        stringResource(R.string.recent_empty_filtered_title, stringResource(selectedCategory.labelRes).lowercase())
+                    },
                     style = MaterialTheme.typography.titleLarge,
                     color = DocoraColors.TextPrimary,
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = if (selectedCategory == null) {
-                        "Documents you open on this device will appear here for quick access."
-                    } else {
-                        "Try another filter or open a document from your device."
-                    },
+                    text = stringResource(
+                        if (selectedCategory == null) {
+                            R.string.recent_empty_subtitle
+                        } else {
+                            R.string.recent_empty_filtered_subtitle
+                        }
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = DocoraColors.TextSecondary,
                     textAlign = TextAlign.Center
@@ -138,9 +146,9 @@ fun RecentScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text("Open a document", color = DocoraColors.OnPrimary)
+                        Text(stringResource(R.string.recent_open_document), color = DocoraColors.OnPrimary)
                     } else {
-                        Text("Show all recent", color = DocoraColors.OnPrimary)
+                        Text(stringResource(R.string.recent_show_all), color = DocoraColors.OnPrimary)
                     }
                 }
             }
@@ -161,17 +169,17 @@ fun RecentScreen(
             onDismissRequest = { detailsTarget = null },
             containerColor = DocoraColors.Surface,
             shape = RoundedCornerShape(22.dp),
-            title = { Text("Document details", style = MaterialTheme.typography.titleLarge) },
+            title = { Text(stringResource(R.string.details_title), style = MaterialTheme.typography.titleLarge) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Name: ${doc.name}", style = MaterialTheme.typography.bodyMedium, color = DocoraColors.TextPrimary)
-                    Text("Type: ${doc.category.label} (.${doc.extension.uppercase()})", style = MaterialTheme.typography.bodyMedium)
-                    Text("Size: ${formatFileSize(doc.sizeBytes)}", style = MaterialTheme.typography.bodyMedium)
-                    Text("Last opened: ${formatModifiedDate(doc.lastOpenedMillis)}", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.details_name, doc.name), style = MaterialTheme.typography.bodyMedium, color = DocoraColors.TextPrimary)
+                    Text(stringResource(R.string.details_type, stringResource(doc.category.labelRes), doc.extension.uppercase()), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.details_size, formatFileSize(doc.sizeBytes)), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.details_last_opened, formatModifiedDate(doc.lastOpenedMillis)), style = MaterialTheme.typography.bodyMedium)
                 }
             },
             confirmButton = {
-                TextButton(onClick = { detailsTarget = null }) { Text("Close") }
+                TextButton(onClick = { detailsTarget = null }) { Text(stringResource(R.string.action_close)) }
             }
         )
     }
@@ -191,14 +199,14 @@ private fun RecentTypeFilters(
         verticalAlignment = Alignment.CenterVertically
     ) {
         RecentFilterChip(
-            label = "All",
+            label = stringResource(R.string.recent_filter_all),
             category = null,
             selected = selectedCategory == null,
             onClick = { onSelectCategory(null) }
         )
         DocCategory.entries.forEach { category ->
             RecentFilterChip(
-                label = category.label,
+                label = stringResource(category.labelRes),
                 category = category,
                 selected = selectedCategory == category,
                 onClick = { onSelectCategory(category) }
@@ -262,7 +270,7 @@ private fun RecentFileGroups(
         groups.forEach { (group, docs) ->
             item(key = "header_${group.name}") {
                 Text(
-                    text = group.title,
+                    text = stringResource(group.titleRes),
                     style = MaterialTheme.typography.titleMedium,
                     color = DocoraColors.TextPrimary,
                     modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
@@ -327,15 +335,16 @@ private fun RecentDocumentRow(
                 )
             }
             Box {
+                val moreActionsFor = stringResource(R.string.action_more_actions_for, doc.name)
                 IconButton(
                     onClick = { menuExpanded = true },
                     modifier = Modifier
                         .size(48.dp)
-                        .semantics { contentDescription = "More actions for ${doc.name}" }
+                        .semantics { contentDescription = moreActionsFor }
                 ) {
                     Icon(
                         imageVector = DocoraIcons.MoreVert,
-                        contentDescription = "More actions",
+                        contentDescription = stringResource(R.string.action_more_actions),
                         tint = DocoraColors.TextSecondary,
                         modifier = Modifier.size(20.dp)
                     )
@@ -346,21 +355,21 @@ private fun RecentDocumentRow(
                     containerColor = DocoraColors.Surface
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Open") },
+                        text = { Text(stringResource(R.string.action_open)) },
                         onClick = {
                             menuExpanded = false
                             onOpen()
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Details") },
+                        text = { Text(stringResource(R.string.action_details)) },
                         onClick = {
                             menuExpanded = false
                             onDetails()
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Remove from Recent", color = DocoraColors.Error) },
+                        text = { Text(stringResource(R.string.recent_remove), color = DocoraColors.Error) },
                         onClick = {
                             menuExpanded = false
                             onRemove()

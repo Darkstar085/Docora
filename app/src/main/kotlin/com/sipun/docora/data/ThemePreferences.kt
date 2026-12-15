@@ -1,11 +1,13 @@
 package com.sipun.docora.data
 
 import android.content.Context
+import androidx.annotation.StringRes
+import com.sipun.docora.R
 
-enum class AppTheme(val label: String) {
-    DARK("Dark"),
-    LIGHT("Light"),
-    SYSTEM("System")
+enum class AppTheme(@param:StringRes val labelRes: Int) {
+    DARK(R.string.theme_dark),
+    LIGHT(R.string.theme_light),
+    SYSTEM(R.string.theme_system)
 }
 
 data class ThemeState(

@@ -1,23 +1,28 @@
 package com.sipun.docora.model
 
 import android.net.Uri
+import androidx.annotation.StringRes
+import com.sipun.docora.R
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-enum class DocTab(val label: String) {
-    HOME("Home"),
-    FILES("Files"),
-    RECENT("Recent")
+enum class DocTab(@param:StringRes val labelRes: Int) {
+    HOME(R.string.tab_home),
+    FILES(R.string.tab_files),
+    RECENT(R.string.tab_recent)
 }
 
-enum class DocCategory(val label: String, val filterLabel: String) {
-    PDF("PDF", "PDF"),
-    WORD("Word", "Word"),
-    SPREADSHEET("Spreadsheet", "Spreadsheets"),
-    PRESENTATION("Presentation", "Presentations"),
-    TEXT("Text", "Text files");
+enum class DocCategory(
+    @param:StringRes val labelRes: Int,
+    @param:StringRes val filterLabelRes: Int
+) {
+    PDF(R.string.category_pdf, R.string.category_pdf),
+    WORD(R.string.category_word, R.string.category_word),
+    SPREADSHEET(R.string.category_spreadsheet, R.string.category_spreadsheets),
+    PRESENTATION(R.string.category_presentation, R.string.category_presentations),
+    TEXT(R.string.category_text, R.string.category_text_files);
 
     companion object {
         fun fromExtension(ext: String): DocCategory? = when (ext.lowercase(Locale.ROOT)) {
@@ -31,14 +36,14 @@ enum class DocCategory(val label: String, val filterLabel: String) {
     }
 }
 
-enum class SortOption(val label: String) {
-    NAME_ASC("Name (A–Z)"),
-    NAME_DESC("Name (Z–A)"),
-    DATE_NEWEST("Date modified (newest)"),
-    DATE_OLDEST("Date modified (oldest)"),
-    SIZE_LARGEST("File size (largest)"),
-    SIZE_SMALLEST("File size (smallest)"),
-    FILE_TYPE("File type")
+enum class SortOption(@param:StringRes val labelRes: Int) {
+    NAME_ASC(R.string.sort_name_asc),
+    NAME_DESC(R.string.sort_name_desc),
+    DATE_NEWEST(R.string.sort_date_newest),
+    DATE_OLDEST(R.string.sort_date_oldest),
+    SIZE_LARGEST(R.string.sort_size_largest),
+    SIZE_SMALLEST(R.string.sort_size_smallest),
+    FILE_TYPE(R.string.sort_file_type)
 }
 
 enum class FileViewMode {
@@ -47,10 +52,10 @@ enum class FileViewMode {
     FOLDERS
 }
 
-enum class RecentGroup(val title: String) {
-    TODAY("Today"),
-    YESTERDAY("Yesterday"),
-    EARLIER("Earlier")
+enum class RecentGroup(@param:StringRes val titleRes: Int) {
+    TODAY(R.string.recent_group_today),
+    YESTERDAY(R.string.recent_group_yesterday),
+    EARLIER(R.string.recent_group_earlier)
 }
 
 data class DeviceDocument(
