@@ -22,6 +22,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -61,10 +62,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.sipun.docora.data.AppReleaseInfo
+import com.sipun.docora.data.AppTheme
 import com.sipun.docora.data.AppUpdater
 import com.sipun.docora.data.DocoraRepository
 import com.sipun.docora.data.FilesPreferences
 import com.sipun.docora.data.PptxSlideDetail
+import com.sipun.docora.data.ThemePreferences
+import com.sipun.docora.data.ThemeState
 import com.sipun.docora.data.UpdateCheckResult
 import com.sipun.docora.engine.DocoraException
 import com.sipun.docora.engine.DocoraSession
@@ -154,12 +158,40 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         setContent {
-            DocoraTheme {
+            val themePrefs = remember { ThemePreferences(applicationContext) }
+            var themeState by remember { mutableStateOf(themePrefs.load()) }
+            val isDarkTheme = when (themeState.theme) {
+                AppTheme.DARK -> true
+                AppTheme.LIGHT -> false
+                AppTheme.SYSTEM -> isSystemInDarkTheme()
+            }
+            DocoraTheme(themeState = themeState) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = DocoraColors.Background
                 ) {
-                    DocoraApp(repository = repository, engine = engine)
+                    DocoraApp(
+                        repository = repository,
+                        engine = engine,
+                        themeState = themeState,
+                        isDarkTheme = isDarkTheme,
+                        onThemeChange = {
+                            themePrefs.setTheme(it)
+                            themeState = themeState.copy(theme = it)
+                        },
+                        onPureBlackChange = {
+                            themePrefs.setPureBlack(it)
+                            themeState = themeState.copy(pureBlack = it)
+                        },
+                        onDynamicColorChange = {
+                            themePrefs.setDynamicColor(it)
+                            themeState = themeState.copy(dynamicColor = it)
+                        },
+                        onAccentColorChange = {
+                            themePrefs.setAccentColor(it)
+                            themeState = themeState.copy(accentColor = it)
+                        }
+                    )
                 }
             }
         }
@@ -184,7 +216,16 @@ private data class ParsedWordDocInfo(
 )
 
 @Composable
-private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
+private fun DocoraApp(
+    repository: DocoraRepository,
+    engine: DocoraSession,
+    themeState: ThemeState,
+    isDarkTheme: Boolean,
+    onThemeChange: (AppTheme) -> Unit,
+    onPureBlackChange: (Boolean) -> Unit,
+    onDynamicColorChange: (Boolean) -> Unit,
+    onAccentColorChange: (Long) -> Unit
+) {
     val scope = rememberCoroutineScope()
     var selectedTab by rememberSaveable { mutableStateOf(DocTab.HOME) }
     var showSettings by remember { mutableStateOf(false) }
@@ -467,8 +508,9 @@ private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
         val window = (view.context as? Activity)?.window
         if (window != null) {
             val controller = WindowCompat.getInsetsController(window, view)
-            controller.isAppearanceLightStatusBars = !isDarkViewer
-            controller.isAppearanceLightNavigationBars = !isDarkViewer
+            val useLightBars = !isDarkTheme && !isDarkViewer
+            controller.isAppearanceLightStatusBars = useLightBars
+            controller.isAppearanceLightNavigationBars = useLightBars
         }
     }
 
@@ -2306,6 +2348,17 @@ private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
         SettingsScreen(
             currentVersion = currentVersion,
             isCheckingUpdates = isCheckingUpdates,
+            themeState = themeState,
+            hasStoragePermission = hasStoragePermission,
+            canInstallUpdates = updater.canInstallPackages(),
+            onThemeChange = onThemeChange,
+            onPureBlackChange = onPureBlackChange,
+            onDynamicColorChange = onDynamicColorChange,
+            onAccentColorChange = onAccentColorChange,
+            onRequestStoragePermission = { requestStoragePermission() },
+            onOpenInstallPermissionSettings = {
+                installPermissionLauncher.launch(updater.installPermissionIntent())
+            },
             onCheckForUpdates = { checkForUpdatesManually() },
             onBack = { showSettings = false }
         )

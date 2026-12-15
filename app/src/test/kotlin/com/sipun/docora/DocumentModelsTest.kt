@@ -2,6 +2,7 @@ package com.sipun.docora
 
 import com.sipun.docora.model.DeviceDocument
 import com.sipun.docora.model.DocCategory
+import com.sipun.docora.model.FileViewMode
 import com.sipun.docora.model.RecentGroup
 import com.sipun.docora.model.SortOption
 import com.sipun.docora.model.SupportedFormatsSpec
@@ -108,6 +109,14 @@ class DocumentModelsTest {
         assertEquals(
             listOf("c_proposal.pdf"),
             filterAndSortDocuments(docs, SortOption.NAME_ASC, DocCategory.PDF).map { it.name }
+        )
+    }
+
+    @Test
+    fun fileViewModeIncludesFolders() {
+        assertEquals(
+            listOf(FileViewMode.LIST, FileViewMode.GRID, FileViewMode.FOLDERS),
+            FileViewMode.entries
         )
     }
 

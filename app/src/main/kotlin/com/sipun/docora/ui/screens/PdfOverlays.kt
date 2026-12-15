@@ -20,8 +20,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Article
+import androidx.compose.material.icons.automirrored.rounded.NoteAdd
 import androidx.compose.material.icons.automirrored.rounded.RotateRight
-import androidx.compose.material.icons.rounded.Article
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.BorderColor
@@ -41,13 +43,11 @@ import androidx.compose.material.icons.rounded.FormatListNumbered
 import androidx.compose.material.icons.rounded.HistoryEdu
 import androidx.compose.material.icons.rounded.LayersClear
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.NoteAdd
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SaveAs
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.ViewCarousel
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -57,6 +57,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -164,7 +165,7 @@ fun PdfMoreToolsBottomSheet(
                     ToolSheetRow(Icons.Rounded.FileCopy, "Duplicate page $currentPageOneBased") {
                         onDismiss(); onDuplicatePage()
                     }
-                    ToolSheetRow(Icons.Rounded.NoteAdd, "Insert blank page after $currentPageOneBased") {
+                    ToolSheetRow(Icons.AutoMirrored.Rounded.NoteAdd, "Insert blank page after $currentPageOneBased") {
                         onDismiss(); onInsertBlankPage()
                     }
                     if (pageCount > 1) {
@@ -212,7 +213,7 @@ fun PdfMoreToolsBottomSheet(
                     ToolSheetRow(Icons.Rounded.Description, "Add watermark") {
                         activeDialog = PdfToolDialog.Watermark
                     }
-                    ToolSheetRow(Icons.Rounded.Article, "Header & footer") {
+                    ToolSheetRow(Icons.AutoMirrored.Rounded.Article, "Header & footer") {
                         activeDialog = PdfToolDialog.HeaderFooter
                     }
                     ToolSheetRow(Icons.Rounded.FormatClear, "Remove marks") {
@@ -222,7 +223,7 @@ fun PdfMoreToolsBottomSheet(
                 item { ToolSectionHeader("Reading & Inspect") }
                 item {
                     ToolSheetRow(
-                        Icons.Rounded.VolumeUp,
+                        Icons.AutoMirrored.Rounded.VolumeUp,
                         if (isSpeaking) "Stop read aloud" else "Read page $currentPageOneBased aloud"
                     ) {
                         onDismiss(); onToggleReadAloud()
@@ -881,13 +882,14 @@ private fun PdfRedactDialog(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PdfWatermarkDialog(
     onRunEngineCommand: (String, String) -> Unit,
     onDismiss: () -> Unit
 ) {
     var text by remember { mutableStateOf("CONFIDENTIAL") }
-    var opacity by remember { mutableFloatStateOf(0.25f) }
+    val sliderState = remember { SliderState(value = 0.25f) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -904,14 +906,13 @@ private fun PdfWatermarkDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
-                    "Opacity: ${(opacity * 100).toInt()}%",
+                    "Opacity: ${(sliderState.value * 100).toInt()}%",
                     style = MaterialTheme.typography.bodyMedium,
                     color = DocoraColors.TextPrimary
                 )
                 Slider(
-                    value = opacity,
-                    onValueChange = { opacity = it },
-                    valueRange = 0.1f..0.8f,
+                    state = sliderState,
+                    onValueChange = { sliderState.value = it.coerceIn(0.1f, 0.8f) },
                     colors = SliderDefaults.colors(
                         thumbColor = DocoraColors.Primary,
                         activeTrackColor = DocoraColors.Primary
@@ -924,7 +925,7 @@ private fun PdfWatermarkDialog(
                 onClick = {
                     val args = JSONObject()
                         .put("text", text.trim())
-                        .put("opacity", opacity.toDouble())
+                        .put("opacity", sliderState.value.toDouble())
                     onRunEngineCommand("doc_watermark", args.toString())
                     onDismiss()
                 },

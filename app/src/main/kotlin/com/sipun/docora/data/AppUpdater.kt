@@ -36,6 +36,18 @@ class AppUpdater(private val context: Context) {
     companion object {
         private const val LATEST_RELEASE_API =
             "https://api.github.com/repos/Darkstar085/Docora/releases/latest"
+
+        internal fun isNewerVersion(remote: String, current: String): Boolean {
+            val remoteParts = remote.split('.', '-', '+').mapNotNull { it.toIntOrNull() }
+            val currentParts = current.split('.', '-', '+').mapNotNull { it.toIntOrNull() }
+            val maxLen = maxOf(remoteParts.size, currentParts.size)
+            for (i in 0 until maxLen) {
+                val r = remoteParts.getOrElse(i) { 0 }
+                val c = currentParts.getOrElse(i) { 0 }
+                if (r != c) return r > c
+            }
+            return false
+        }
     }
 
     fun currentVersionName(): String =
@@ -187,17 +199,5 @@ class AppUpdater(private val context: Context) {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(intent)
-    }
-
-    private fun isNewerVersion(remote: String, current: String): Boolean {
-        val remoteParts = remote.split('.', '-', '+').mapNotNull { it.toIntOrNull() }
-        val currentParts = current.split('.', '-', '+').mapNotNull { it.toIntOrNull() }
-        val maxLen = maxOf(remoteParts.size, currentParts.size)
-        for (i in 0 until maxLen) {
-            val r = remoteParts.getOrElse(i) { 0 }
-            val c = currentParts.getOrElse(i) { 0 }
-            if (r != c) return r > c
-        }
-        return false
     }
 }
