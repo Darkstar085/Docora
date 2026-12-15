@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -70,6 +71,7 @@ fun FilesScreen(
     documents: List<DeviceDocument>,
     isScanning: Boolean,
     scanError: String?,
+    hasStoragePermission: Boolean,
     hasFolderAccess: Boolean,
     sortOption: SortOption,
     filterCategory: DocCategory?,
@@ -81,6 +83,7 @@ fun FilesScreen(
     onFilterChange: (DocCategory?) -> Unit,
     onViewModeChange: (FileViewMode) -> Unit,
     onRescan: () -> Unit,
+    onRequestStoragePermission: () -> Unit,
     onAddFolder: () -> Unit,
     onOpenDocument: (DeviceDocument) -> Unit,
     onShareDocument: (DeviceDocument) -> Unit,
@@ -114,7 +117,7 @@ fun FilesScreen(
             isScanning && documents.isEmpty() -> {
                 FileLibraryState(
                     title = "Scanning documents…",
-                    message = "Looking through accessible folders for supported files.",
+                    message = "Looking through device storage for supported files.",
                     isLoading = true,
                     primaryLabel = null,
                     onPrimaryClick = null,
@@ -129,50 +132,122 @@ fun FilesScreen(
                     isLoading = false,
                     primaryLabel = "Retry",
                     onPrimaryClick = onRescan,
-                    secondaryLabel = "Add folder",
-                    onSecondaryClick = onAddFolder
+                    secondaryLabel = if (!hasStoragePermission) "Grant permission" else "Add folder",
+                    onSecondaryClick = if (!hasStoragePermission) onRequestStoragePermission else onAddFolder
                 )
             }
             documents.isEmpty() -> {
-                val emptyMessage = if (filterCategory != null) {
-                    "No ${filterCategory.filterLabel.lowercase()} found in your accessible folders."
-                } else if (!hasFolderAccess) {
-                    "Select a folder (like Downloads or Documents) to list your files without broad storage permissions."
-                } else {
-                    "No supported documents were found in the selected folders."
+                when {
+                    filterCategory != null -> {
+                        FileLibraryState(
+                            title = "No matching files",
+                            message = "No ${filterCategory.filterLabel.lowercase()} found on your device.",
+                            isLoading = false,
+                            primaryLabel = "Show all files",
+                            onPrimaryClick = { onFilterChange(null) },
+                            secondaryLabel = "Rescan",
+                            onSecondaryClick = onRescan
+                        )
+                    }
+                    !hasStoragePermission && !hasFolderAccess -> {
+                        FileLibraryState(
+                            title = "Allow all files access",
+                            message = "Grant storage permission so Docora can scan and list all documents on your device directly.",
+                            isLoading = false,
+                            primaryLabel = "Grant permission",
+                            onPrimaryClick = onRequestStoragePermission,
+                            secondaryLabel = "Add folder",
+                            onSecondaryClick = onAddFolder
+                        )
+                    }
+                    else -> {
+                        FileLibraryState(
+                            title = "No documents found",
+                            message = "No supported documents were found in your accessible storage.",
+                            isLoading = false,
+                            primaryLabel = "Rescan",
+                            onPrimaryClick = onRescan,
+                            secondaryLabel = if (!hasStoragePermission) "Grant permission" else "Add folder",
+                            onSecondaryClick = if (!hasStoragePermission) onRequestStoragePermission else onAddFolder
+                        )
+                    }
                 }
-                FileLibraryState(
-                    title = if (filterCategory != null) "No matching files" else "No documents found",
-                    message = emptyMessage,
-                    isLoading = false,
-                    primaryLabel = if (filterCategory != null) "Show all files" else "Add folder",
-                    onPrimaryClick = if (filterCategory != null) {
-                        { onFilterChange(null) }
-                    } else {
-                        onAddFolder
-                    },
-                    secondaryLabel = "Rescan",
-                    onSecondaryClick = onRescan
-                )
             }
             else -> {
+                if (!hasStoragePermission) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        color = DocoraColors.SurfaceTinted,
+                        border = BorderStroke(1.dp, DocoraColors.Outline)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Allow all-files access",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = DocoraColors.TextPrimary
+                                )
+                                Text(
+                                    text = "Scan all device folders directly without picking folders.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = DocoraColors.TextSecondary
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Button(
+                                onClick = onRequestStoragePermission,
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = DocoraColors.Primary,
+                                    contentColor = DocoraColors.Surface
+                                ),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                            ) {
+                                Text("Grant", fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+
+                val folderGroups = remember(documents) {
+                    documents
+                        .groupBy { it.sourceLabel.ifBlank { "Internal storage" } }
+                        .entries
+                        .sortedBy { it.key.substringAfterLast('/').lowercase() }
+                }
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val countText = if (viewMode == FileViewMode.FOLDERS) {
+                        "${documents.size} ${if (documents.size == 1) "file" else "files"} · ${folderGroups.size} ${if (folderGroups.size == 1) "folder" else "folders"}"
+                    } else {
+                        "${documents.size} ${if (documents.size == 1) "file" else "files"} found"
+                    }
                     Text(
-                        text = "${documents.size} ${if (documents.size == 1) "file" else "files"} found",
+                        text = countText,
                         style = MaterialTheme.typography.bodySmall,
                         color = DocoraColors.TextSecondary,
                         modifier = Modifier.weight(1f)
                     )
-                    TextButton(
-                        onClick = onAddFolder,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text("Add folder", fontSize = 12.sp, color = DocoraColors.Primary)
+                    if (!hasStoragePermission) {
+                        TextButton(
+                            onClick = onAddFolder,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text("Add folder", fontSize = 12.sp, color = DocoraColors.Primary)
+                        }
                     }
                     IconButton(
                         onClick = onRescan,
@@ -189,8 +264,8 @@ fun FilesScreen(
                     }
                 }
 
-                if (viewMode == FileViewMode.LIST) {
-                    FileList(
+                when (viewMode) {
+                    FileViewMode.LIST -> FileList(
                         documents = documents,
                         listState = listState,
                         bottomInset = bottomInset,
@@ -203,10 +278,21 @@ fun FilesScreen(
                         onDelete = { deleteTarget = it },
                         onDetails = { detailsTarget = it }
                     )
-                } else {
-                    FileGrid(
+                    FileViewMode.GRID -> FileGrid(
                         documents = documents,
                         gridState = gridState,
+                        bottomInset = bottomInset,
+                        onOpen = onOpenDocument,
+                        onShare = onShareDocument,
+                        onRename = { doc ->
+                            renameTarget = doc
+                            renameInput = doc.name
+                        },
+                        onDelete = { deleteTarget = it },
+                        onDetails = { detailsTarget = it }
+                    )
+                    FileViewMode.FOLDERS -> FolderFileList(
+                        folderGroups = folderGroups,
                         bottomInset = bottomInset,
                         onOpen = onOpenDocument,
                         onShare = onShareDocument,
@@ -446,6 +532,11 @@ private fun FileViewToggle(
     viewMode: FileViewMode,
     onViewModeChange: (FileViewMode) -> Unit
 ) {
+    val options = listOf(
+        Triple(FileViewMode.LIST, DocoraIcons.ListView, "List view"),
+        Triple(FileViewMode.GRID, DocoraIcons.GridView, "Grid view"),
+        Triple(FileViewMode.FOLDERS, DocoraIcons.Folder, "Folder view")
+    )
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = DocoraColors.Surface,
@@ -455,44 +546,140 @@ private fun FileViewToggle(
             modifier = Modifier.padding(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        if (viewMode == FileViewMode.LIST) DocoraColors.PrimaryContainer
-                        else DocoraColors.Surface
+            options.forEachIndexed { index, (mode, icon, label) ->
+                if (index > 0) Spacer(Modifier.width(2.dp))
+                val selected = viewMode == mode
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            if (selected) DocoraColors.PrimaryContainer
+                            else DocoraColors.Surface
+                        )
+                        .clickable { onViewModeChange(mode) }
+                        .semantics { contentDescription = label },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = label,
+                        tint = if (selected) DocoraColors.PrimaryPressed else DocoraColors.TextSecondary,
+                        modifier = Modifier.size(20.dp)
                     )
-                    .clickable { onViewModeChange(FileViewMode.LIST) }
-                    .semantics { contentDescription = "List view" },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = DocoraIcons.ListView,
-                    contentDescription = "List view",
-                    tint = if (viewMode == FileViewMode.LIST) DocoraColors.PrimaryPressed else DocoraColors.TextSecondary,
-                    modifier = Modifier.size(20.dp)
-                )
+                }
             }
-            Spacer(Modifier.width(2.dp))
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        if (viewMode == FileViewMode.GRID) DocoraColors.PrimaryContainer
-                        else DocoraColors.Surface
+        }
+    }
+}
+
+@Composable
+private fun FolderFileList(
+    folderGroups: List<Map.Entry<String, List<DeviceDocument>>>,
+    bottomInset: PaddingValues,
+    onOpen: (DeviceDocument) -> Unit,
+    onShare: (DeviceDocument) -> Unit,
+    onRename: (DeviceDocument) -> Unit,
+    onDelete: (DeviceDocument) -> Unit,
+    onDetails: (DeviceDocument) -> Unit
+) {
+    var expandedFolders by remember { mutableStateOf(emptySet<String>()) }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = 20.dp,
+            end = 20.dp,
+            top = 4.dp,
+            bottom = bottomInset.calculateBottomPadding() + 16.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        folderGroups.forEach { (folderPath, folderDocs) ->
+            val isExpanded = folderPath in expandedFolders
+            val folderTitle = folderPath.substringAfterLast('/')
+            val hasParentPath = '/' in folderPath
+
+            item(key = "folder::$folderPath") {
+                Surface(
+                    onClick = {
+                        expandedFolders = if (isExpanded) {
+                            expandedFolders - folderPath
+                        } else {
+                            expandedFolders + folderPath
+                        }
+                    },
+                    shape = RoundedCornerShape(18.dp),
+                    color = if (isExpanded) DocoraColors.SurfaceTinted else DocoraColors.Surface,
+                    border = BorderStroke(1.dp, DocoraColors.Outline),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(DocoraColors.PrimaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = DocoraIcons.Folder,
+                                contentDescription = null,
+                                tint = DocoraColors.PrimaryPressed,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = folderTitle,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = DocoraColors.TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            val subtitle = if (hasParentPath) {
+                                "${folderDocs.size} ${if (folderDocs.size == 1) "file" else "files"} · $folderPath"
+                            } else {
+                                "${folderDocs.size} ${if (folderDocs.size == 1) "file" else "files"}"
+                            }
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = DocoraColors.TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Icon(
+                            imageVector = DocoraIcons.ChevronDown,
+                            contentDescription = if (isExpanded) "Collapse folder" else "Expand folder",
+                            tint = DocoraColors.TextSecondary,
+                            modifier = Modifier
+                                .size(20.dp)
+                                .rotate(if (isExpanded) 180f else 0f)
+                        )
+                    }
+                }
+            }
+
+            if (isExpanded) {
+                items(folderDocs, key = { "$folderPath::${it.id}" }) { doc ->
+                    FileListRow(
+                        doc = doc,
+                        onOpen = { onOpen(doc) },
+                        onShare = { onShare(doc) },
+                        onRename = { onRename(doc) },
+                        onDelete = { onDelete(doc) },
+                        onDetails = { onDetails(doc) }
                     )
-                    .clickable { onViewModeChange(FileViewMode.GRID) }
-                    .semantics { contentDescription = "Grid view" },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = DocoraIcons.GridView,
-                    contentDescription = "Grid view",
-                    tint = if (viewMode == FileViewMode.GRID) DocoraColors.PrimaryPressed else DocoraColors.TextSecondary,
-                    modifier = Modifier.size(20.dp)
-                )
+                }
             }
         }
     }

@@ -1,13 +1,17 @@
 package com.sipun.docora
 
+import android.Manifest
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
@@ -53,6 +57,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.sipun.docora.data.DocoraRepository
 import com.sipun.docora.data.FilesPreferences
 import com.sipun.docora.data.PptxSlideDetail
@@ -183,6 +190,7 @@ private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
     var allDeviceDocs by remember { mutableStateOf<List<DeviceDocument>>(emptyList()) }
     var isScanning by remember { mutableStateOf(false) }
     var scanError by remember { mutableStateOf<String?>(null) }
+    var hasStoragePermission by remember { mutableStateOf(repository.hasAllFilesAccess()) }
     var hasFolderAccess by remember { mutableStateOf(repository.hasPersistedFolders()) }
 
     var recentDocs by remember { mutableStateOf(repository.loadRecentDocuments()) }
@@ -451,6 +459,7 @@ private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
             try {
                 val scanned = withContext(Dispatchers.IO) { repository.scanDeviceDocuments() }
                 allDeviceDocs = scanned
+                hasStoragePermission = repository.hasAllFilesAccess()
                 hasFolderAccess = repository.hasPersistedFolders()
             } catch (e: Exception) {
                 scanError = e.message ?: "Failed to scan documents."
@@ -626,6 +635,64 @@ private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
             hasFolderAccess = true
             refreshLibrary()
         }
+    }
+
+    val allFilesAccessLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        val granted = repository.hasAllFilesAccess()
+        hasStoragePermission = granted
+        if (granted) {
+            refreshLibrary()
+        }
+    }
+
+    val legacyStoragePermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        val granted = repository.hasAllFilesAccess()
+        hasStoragePermission = granted
+        if (granted) {
+            refreshLibrary()
+        }
+    }
+
+    fun requestStoragePermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val appIntent = Intent(
+                Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                Uri.fromParts("package", context.packageName, null)
+            )
+            val fallbackIntent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+            val targetIntent = if (appIntent.resolveActivity(context.packageManager) != null) {
+                appIntent
+            } else {
+                fallbackIntent
+            }
+            allFilesAccessLauncher.launch(targetIntent)
+        } else {
+            legacyStoragePermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.READ_EXTERNAL_STORAGE,
+                    Manifest.permission.WRITE_EXTERNAL_STORAGE
+                )
+            )
+        }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val granted = repository.hasAllFilesAccess()
+                if (granted != hasStoragePermission) {
+                    hasStoragePermission = granted
+                    refreshLibrary()
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val exportDocumentLauncher = rememberLauncherForActivityResult(
@@ -2152,6 +2219,7 @@ private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
                     documents = filteredSortedDocs,
                     isScanning = isScanning,
                     scanError = scanError,
+                    hasStoragePermission = hasStoragePermission,
                     hasFolderAccess = hasFolderAccess,
                     sortOption = sortOption,
                     filterCategory = filterCategory,
@@ -2163,6 +2231,7 @@ private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
                     onFilterChange = { updatePreferences(newFilter = it) },
                     onViewModeChange = { updatePreferences(newViewMode = it) },
                     onRescan = { refreshLibrary() },
+                    onRequestStoragePermission = { requestStoragePermission() },
                     onAddFolder = { addFolderLauncher.launch(null) },
                     onOpenDocument = { doc -> openUri(doc.uri) },
                     onShareDocument = { doc -> repository.shareDocument(doc) },

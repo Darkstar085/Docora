@@ -1,17 +1,24 @@
 package com.sipun.docora.data
 
+import android.Manifest
+import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import android.text.Layout
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -38,6 +45,7 @@ import org.w3c.dom.Element
 import org.w3c.dom.Node
 import java.io.File
 import java.io.OutputStream
+import java.nio.file.Files
 import java.util.Locale
 import java.util.UUID
 import java.util.zip.ZipFile
@@ -180,6 +188,16 @@ class DocoraRepository(private val context: Context) {
         recentFile.writeText(array.toString())
     }
 
+    fun hasAllFilesAccess(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Environment.isExternalStorageManager()
+        } else {
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.READ_EXTERNAL_STORAGE
+            ) == PackageManager.PERMISSION_GRANTED
+        }
+
     fun hasPersistedFolders(): Boolean =
         context.contentResolver.persistedUriPermissions.any { it.isReadPermission }
 
@@ -208,11 +226,19 @@ class DocoraRepository(private val context: Context) {
 
     fun isUriAccessible(uri: Uri): Boolean =
         runCatching {
-            context.contentResolver.openInputStream(uri)?.use { true } ?: false
+            if (uri.scheme == ContentResolver.SCHEME_FILE) {
+                uri.path?.let { File(it).canRead() } ?: false
+            } else {
+                context.contentResolver.openInputStream(uri)?.use { true } ?: false
+            }
         }.getOrDefault(false)
 
     fun scanDeviceDocuments(): List<DeviceDocument> {
         val collected = LinkedHashMap<String, DeviceDocument>()
+
+        if (hasAllFilesAccess()) {
+            scanExternalStorage(collected)
+        }
 
         for (perm in context.contentResolver.persistedUriPermissions) {
             if (!perm.isReadPermission) continue
@@ -226,6 +252,59 @@ class DocoraRepository(private val context: Context) {
         scanMediaStore(collected)
 
         return collected.values.toList()
+    }
+
+    private fun scanExternalStorage(out: MutableMap<String, DeviceDocument>) {
+        val root = runCatching { Environment.getExternalStorageDirectory() }.getOrNull() ?: return
+        if (!root.exists() || !root.isDirectory) return
+
+        val queue = ArrayDeque<Pair<File, Int>>()
+        queue.add(root to 0)
+        while (queue.isNotEmpty()) {
+            val (dir, depth) = queue.removeFirst()
+            if (depth > 10) continue
+            val children = runCatching { dir.listFiles() }.getOrNull() ?: continue
+            for (entry in children) {
+                val name = entry.name
+                if (name.startsWith(".")) continue
+                if (entry.isDirectory) {
+                    val isAppScopedAndroidDir =
+                        dir.name == "Android" && (name == "data" || name == "obb")
+                    val isSymlink = runCatching { Files.isSymbolicLink(entry.toPath()) }.getOrDefault(false)
+                    if (!isAppScopedAndroidDir && !isSymlink) {
+                        queue.add(entry to (depth + 1))
+                    }
+                    continue
+                }
+                if (!entry.isFile) continue
+                val ext = entry.extension.lowercase(Locale.ROOT)
+                if (ext !in SupportedFormatsSpec.supportedExtensions) continue
+                val category = DocCategory.fromExtension(ext) ?: continue
+                val size = entry.length()
+                val modified = entry.lastModified()
+                val fileUri = Uri.fromFile(entry)
+                val dedupKey = "${name.lowercase(Locale.ROOT)}::$size"
+                val relativeParent = entry.parentFile
+                    ?.relativeToOrNull(root)
+                    ?.path
+                    ?.takeIf { it.isNotBlank() }
+                    ?: "Internal storage"
+                out.putIfAbsent(
+                    dedupKey,
+                    DeviceDocument(
+                        id = fileUri.toString(),
+                        uriString = fileUri.toString(),
+                        name = name,
+                        extension = ext,
+                        category = category,
+                        sizeBytes = size,
+                        modifiedMillis = modified,
+                        sourceLabel = relativeParent,
+                        canModify = entry.canWrite()
+                    )
+                )
+            }
+        }
     }
 
     private fun scanTreeFolder(
@@ -344,13 +423,21 @@ class DocoraRepository(private val context: Context) {
         val trimmed = newName.trim()
         if (trimmed.isEmpty()) return false
         return runCatching {
-            DocumentsContract.renameDocument(context.contentResolver, doc.uri, trimmed) != null
+            if (doc.uri.scheme == ContentResolver.SCHEME_FILE) {
+                val source = doc.uri.path?.let { File(it) } ?: return false
+                val target = File(source.parentFile, trimmed)
+                !target.exists() && source.renameTo(target)
+            } else {
+                DocumentsContract.renameDocument(context.contentResolver, doc.uri, trimmed) != null
+            }
         }.getOrDefault(false)
     }
 
     fun deleteDocument(doc: DeviceDocument): Boolean =
         runCatching {
-            if (DocumentsContract.isDocumentUri(context, doc.uri)) {
+            if (doc.uri.scheme == ContentResolver.SCHEME_FILE) {
+                doc.uri.path?.let { File(it).delete() } ?: false
+            } else if (DocumentsContract.isDocumentUri(context, doc.uri)) {
                 DocumentsContract.deleteDocument(context.contentResolver, doc.uri)
             } else {
                 context.contentResolver.delete(doc.uri, null, null) > 0
@@ -358,10 +445,22 @@ class DocoraRepository(private val context: Context) {
         }.getOrDefault(false)
 
     fun shareUri(uri: Uri, title: String) {
-        val mime = context.contentResolver.getType(uri) ?: "*/*"
+        val shareableUri = if (uri.scheme == ContentResolver.SCHEME_FILE) {
+            val file = uri.path?.let { File(it) }
+            if (file != null) {
+                runCatching {
+                    FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                }.getOrDefault(uri)
+            } else {
+                uri
+            }
+        } else {
+            uri
+        }
+        val mime = context.contentResolver.getType(shareableUri) ?: "*/*"
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = mime
-            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_STREAM, shareableUri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         val chooser = Intent.createChooser(shareIntent, "Share $title").apply {
@@ -375,6 +474,18 @@ class DocoraRepository(private val context: Context) {
     }
 
     fun copyDocument(uri: Uri): CopiedDocument {
+        if (uri.scheme == ContentResolver.SCHEME_FILE) {
+            val sourceFile = uri.path?.let { File(it) }
+                ?: error("Unable to read the selected document.")
+            val name = sourceFile.name.ifBlank { "document" }
+            val safeName = name.replace(Regex("[^A-Za-z0-9._ -]"), "_")
+            val folder = File(context.filesDir, "documents").apply { mkdirs() }
+            val destFile = File(folder, "${UUID.randomUUID()}-$safeName")
+            sourceFile.inputStream().use { input ->
+                destFile.outputStream().use { output -> input.copyTo(output) }
+            }
+            return CopiedDocument(name, destFile, sourceFile.length())
+        }
         var name = "document"
         var size = 0L
         context.contentResolver.query(

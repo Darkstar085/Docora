@@ -43,7 +43,8 @@ enum class SortOption(val label: String) {
 
 enum class FileViewMode {
     LIST,
-    GRID
+    GRID,
+    FOLDERS
 }
 
 enum class RecentGroup(val title: String) {

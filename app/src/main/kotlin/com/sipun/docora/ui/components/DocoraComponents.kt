@@ -20,6 +20,19 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.FilterList
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,12 +52,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -57,286 +68,18 @@ import com.sipun.docora.model.DocTab
 import com.sipun.docora.ui.theme.DocoraColors
 
 object DocoraIcons {
-    val Home: ImageVector by lazy {
-        vectorIcon("Home") {
-            path(
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.9f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round
-            ) {
-                moveTo(3f, 10.5f)
-                lineTo(12f, 3f)
-                lineTo(21f, 10.5f)
-                moveTo(5f, 9.5f)
-                verticalLineTo(20f)
-                horizontalLineTo(19f)
-                verticalLineTo(9.5f)
-                moveTo(9.5f, 20f)
-                verticalLineTo(14f)
-                horizontalLineTo(14.5f)
-                verticalLineTo(20f)
-            }
-        }
-    }
-
-    val Folder: ImageVector by lazy {
-        vectorIcon("Folder") {
-            path(
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.9f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round
-            ) {
-                moveTo(3f, 6.5f)
-                curveTo(3f, 5.4f, 3.9f, 4.5f, 5f, 4.5f)
-                horizontalLineTo(9.5f)
-                lineTo(11.5f, 7f)
-                horizontalLineTo(19f)
-                curveTo(20.1f, 7f, 21f, 7.9f, 21f, 9f)
-                verticalLineTo(17.5f)
-                curveTo(21f, 18.6f, 20.1f, 19.5f, 19f, 19.5f)
-                horizontalLineTo(5f)
-                curveTo(3.9f, 19.5f, 3f, 18.6f, 3f, 17.5f)
-                close()
-            }
-        }
-    }
-
-    val Recent: ImageVector by lazy {
-        vectorIcon("Recent") {
-            path(
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.9f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round
-            ) {
-                moveTo(12f, 21f)
-                curveTo(16.97f, 21f, 21f, 16.97f, 21f, 12f)
-                curveTo(21f, 7.03f, 16.97f, 3f, 12f, 3f)
-                curveTo(7.03f, 3f, 3f, 7.03f, 3f, 12f)
-                curveTo(3f, 16.97f, 7.03f, 21f, 12f, 21f)
-                close()
-                moveTo(12f, 7f)
-                verticalLineTo(12f)
-                lineTo(15.5f, 14f)
-            }
-        }
-    }
-
-    val Settings: ImageVector by lazy {
-        vectorIcon("Settings") {
-            path(
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.8f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round
-            ) {
-                moveTo(12f, 15f)
-                curveTo(13.66f, 15f, 15f, 13.66f, 15f, 12f)
-                curveTo(15f, 10.34f, 13.66f, 9f, 12f, 9f)
-                curveTo(10.34f, 9f, 9f, 10.34f, 9f, 12f)
-                curveTo(9f, 13.66f, 10.34f, 15f, 12f, 15f)
-                close()
-                moveTo(19.4f, 15f)
-                lineTo(20.8f, 16f)
-                lineTo(19f, 19f)
-                lineTo(17.3f, 18.4f)
-                lineTo(15.6f, 19.4f)
-                lineTo(15.2f, 21.2f)
-                horizontalLineTo(11.8f)
-                lineTo(11.4f, 19.4f)
-                lineTo(9.7f, 18.4f)
-                lineTo(8f, 19f)
-                lineTo(6.2f, 16f)
-                lineTo(7.6f, 15f)
-                verticalLineTo(13f)
-                lineTo(6.2f, 12f)
-                lineTo(8f, 9f)
-                lineTo(9.7f, 9.6f)
-                lineTo(11.4f, 8.6f)
-                lineTo(11.8f, 6.8f)
-                horizontalLineTo(15.2f)
-                lineTo(15.6f, 8.6f)
-                lineTo(17.3f, 9.6f)
-                lineTo(19f, 9f)
-                lineTo(20.8f, 12f)
-                lineTo(19.4f, 13f)
-                close()
-            }
-        }
-    }
-
-    val Sort: ImageVector by lazy {
-        vectorIcon("Sort") {
-            path(
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.9f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round
-            ) {
-                moveTo(7f, 4f)
-                verticalLineTo(20f)
-                moveTo(7f, 4f)
-                lineTo(4f, 7f)
-                moveTo(7f, 4f)
-                lineTo(10f, 7f)
-                moveTo(17f, 20f)
-                verticalLineTo(4f)
-                moveTo(17f, 20f)
-                lineTo(14f, 17f)
-                moveTo(17f, 20f)
-                lineTo(20f, 17f)
-            }
-        }
-    }
-
-    val Filter: ImageVector by lazy {
-        vectorIcon("Filter") {
-            path(
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.9f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round
-            ) {
-                moveTo(3f, 5f)
-                horizontalLineTo(21f)
-                lineTo(14f, 13f)
-                verticalLineTo(19f)
-                lineTo(10f, 21f)
-                verticalLineTo(13f)
-                close()
-            }
-        }
-    }
-
-    val ListView: ImageVector by lazy {
-        vectorIcon("List") {
-            path(
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 2f,
-                strokeLineCap = StrokeCap.Round
-            ) {
-                moveTo(4f, 7f)
-                horizontalLineTo(5f)
-                moveTo(9f, 7f)
-                horizontalLineTo(20f)
-                moveTo(4f, 12f)
-                horizontalLineTo(5f)
-                moveTo(9f, 12f)
-                horizontalLineTo(20f)
-                moveTo(4f, 17f)
-                horizontalLineTo(5f)
-                moveTo(9f, 17f)
-                horizontalLineTo(20f)
-            }
-        }
-    }
-
-    val GridView: ImageVector by lazy {
-        vectorIcon("Grid") {
-            path(
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.8f,
-                strokeLineJoin = StrokeJoin.Round
-            ) {
-                moveTo(4f, 4f)
-                horizontalLineTo(10f)
-                verticalLineTo(10f)
-                horizontalLineTo(4f)
-                close()
-                moveTo(14f, 4f)
-                horizontalLineTo(20f)
-                verticalLineTo(10f)
-                horizontalLineTo(14f)
-                close()
-                moveTo(4f, 14f)
-                horizontalLineTo(10f)
-                verticalLineTo(20f)
-                horizontalLineTo(4f)
-                close()
-                moveTo(14f, 14f)
-                horizontalLineTo(20f)
-                verticalLineTo(20f)
-                horizontalLineTo(14f)
-                close()
-            }
-        }
-    }
-
-    val ChevronDown: ImageVector by lazy {
-        vectorIcon("ChevronDown") {
-            path(
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 2f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round
-            ) {
-                moveTo(6f, 9f)
-                lineTo(12f, 15f)
-                lineTo(18f, 9f)
-            }
-        }
-    }
-
-    val MoreVert: ImageVector by lazy {
-        vectorIcon("More") {
-            path(fill = SolidColor(Color.Black)) {
-                moveTo(12f, 6.5f)
-                arcTo(1.5f, 1.5f, 0f, true, true, 11.99f, 6.5f)
-                close()
-                moveTo(12f, 12f)
-                arcTo(1.5f, 1.5f, 0f, true, true, 11.99f, 12f)
-                close()
-                moveTo(12f, 17.5f)
-                arcTo(1.5f, 1.5f, 0f, true, true, 11.99f, 17.5f)
-                close()
-            }
-        }
-    }
-
-    val ArrowBack: ImageVector by lazy {
-        vectorIcon("Back") {
-            path(
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 2f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round
-            ) {
-                moveTo(19f, 12f)
-                horizontalLineTo(5f)
-                moveTo(11f, 6f)
-                lineTo(5f, 12f)
-                lineTo(11f, 18f)
-            }
-        }
-    }
-
-    val Refresh: ImageVector by lazy {
-        vectorIcon("Refresh") {
-            path(
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.9f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round
-            ) {
-                moveTo(20f, 12f)
-                arcTo(8f, 8f, 0f, true, true, 17.6f, 6.3f)
-                moveTo(20f, 4f)
-                verticalLineTo(9f)
-                horizontalLineTo(15f)
-            }
-        }
-    }
-
-    private fun vectorIcon(name: String, block: ImageVector.Builder.() -> Unit): ImageVector =
-        ImageVector.Builder(
-            name = name,
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f
-        ).apply(block).build()
+    val Home: ImageVector = Icons.Rounded.Home
+    val Folder: ImageVector = Icons.Rounded.Folder
+    val Recent: ImageVector = Icons.Rounded.Schedule
+    val Settings: ImageVector = Icons.Outlined.Settings
+    val Sort: ImageVector = Icons.Rounded.SwapVert
+    val Filter: ImageVector = Icons.Rounded.FilterList
+    val ListView: ImageVector = Icons.AutoMirrored.Rounded.FormatListBulleted
+    val GridView: ImageVector = Icons.Rounded.GridView
+    val ChevronDown: ImageVector = Icons.Rounded.KeyboardArrowDown
+    val MoreVert: ImageVector = Icons.Rounded.MoreVert
+    val ArrowBack: ImageVector = Icons.AutoMirrored.Rounded.ArrowBack
+    val Refresh: ImageVector = Icons.Rounded.Refresh
 }
 
 @Composable
@@ -411,8 +154,8 @@ fun FloatingPillNavigation(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 DocTab.entries.forEach { tab ->
@@ -426,8 +169,8 @@ fun FloatingPillNavigation(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(56.dp)
-                            .clip(RoundedCornerShape(28.dp))
+                            .height(58.dp)
+                            .clip(RoundedCornerShape(29.dp))
                             .background(
                                 if (selected) DocoraColors.PrimaryContainer
                                 else Color.Transparent
@@ -444,16 +187,24 @@ fun FloatingPillNavigation(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = tab.label,
-                                tint = if (selected) DocoraColors.PrimaryPressed else DocoraColors.TextSecondary,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Spacer(Modifier.height(2.dp))
+                            Box(
+                                modifier = Modifier.size(24.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = tab.label,
+                                    tint = if (selected) DocoraColors.PrimaryPressed else DocoraColors.TextSecondary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                            Spacer(Modifier.height(3.dp))
                             Text(
                                 text = tab.label,
                                 fontSize = 11.sp,
+                                lineHeight = 13.sp,
+                                maxLines = 1,
+                                softWrap = false,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                 color = if (selected) DocoraColors.PrimaryPressed else DocoraColors.TextSecondary
                             )
@@ -478,13 +229,6 @@ fun FileTypeBadge(
         DocCategory.PRESENTATION -> DocoraColors.SlideOrange
         DocCategory.TEXT -> DocoraColors.TextSlate
     }
-    val letter = when (category) {
-        DocCategory.PDF -> "PDF"
-        DocCategory.WORD -> "W"
-        DocCategory.SPREADSHEET -> "X"
-        DocCategory.PRESENTATION -> "P"
-        DocCategory.TEXT -> "T"
-    }
     Box(
         modifier = modifier
             .size(size)
@@ -492,30 +236,183 @@ fun FileTypeBadge(
             .background(bgColor),
         contentAlignment = Alignment.Center
     ) {
-        if (category == DocCategory.PDF) {
-            Canvas(modifier = Modifier.size(size * 0.56f)) {
-                val w = this.size.width
-                val h = this.size.height
-                val p = Path().apply {
-                    moveTo(w * 0.45f, h * 0.12f)
-                    cubicTo(w * 0.58f, h * 0.42f, w * 0.25f, h * 0.78f, w * 0.15f, h * 0.72f)
-                    cubicTo(w * 0.08f, h * 0.68f, w * 0.42f, h * 0.52f, w * 0.85f, h * 0.62f)
-                    cubicTo(w * 0.92f, h * 0.64f, w * 0.72f, h * 0.82f, w * 0.52f, h * 0.52f)
-                    close()
+        when (category) {
+            DocCategory.PDF -> {
+                Canvas(modifier = Modifier.fillMaxWidth().height(size)) {
+                    val w = this.size.width
+                    val h = this.size.height
+                    val fold = w * 0.26f
+                    val foldPath = Path().apply {
+                        moveTo(w - fold, 0f)
+                        lineTo(w, fold)
+                        lineTo(w - fold, fold)
+                        close()
+                    }
+                    drawPath(foldPath, color = Color.White.copy(alpha = 0.28f))
                 }
-                drawPath(
-                    path = p,
+                Text(
+                    text = "PDF",
                     color = Color.White,
-                    style = Stroke(width = w * 0.11f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = (size.value * 0.28f).sp,
+                    letterSpacing = (-0.3).sp
                 )
             }
-        } else {
-            Text(
-                text = letter,
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                fontSize = (size.value * 0.43f).sp
-            )
+            DocCategory.WORD -> {
+                Canvas(modifier = Modifier.size(size * 0.54f)) {
+                    val w = this.size.width
+                    val h = this.size.height
+                    val fold = w * 0.28f
+                    val page = Path().apply {
+                        moveTo(w * 0.14f, h * 0.06f)
+                        lineTo(w * 0.86f - fold, h * 0.06f)
+                        lineTo(w * 0.86f, h * 0.06f + fold)
+                        lineTo(w * 0.86f, h * 0.94f)
+                        lineTo(w * 0.14f, h * 0.94f)
+                        close()
+                    }
+                    drawPath(
+                        path = page,
+                        color = Color.White,
+                        style = Stroke(width = w * 0.095f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    )
+                    val barH = h * 0.085f
+                    val radius = CornerRadius(barH / 2f, barH / 2f)
+                    drawRoundRect(
+                        color = Color.White,
+                        topLeft = Offset(w * 0.28f, h * 0.36f),
+                        size = Size(w * 0.44f, barH),
+                        cornerRadius = radius
+                    )
+                    drawRoundRect(
+                        color = Color.White,
+                        topLeft = Offset(w * 0.28f, h * 0.53f),
+                        size = Size(w * 0.44f, barH),
+                        cornerRadius = radius
+                    )
+                    drawRoundRect(
+                        color = Color.White,
+                        topLeft = Offset(w * 0.28f, h * 0.70f),
+                        size = Size(w * 0.28f, barH),
+                        cornerRadius = radius
+                    )
+                }
+            }
+            DocCategory.SPREADSHEET -> {
+                Canvas(modifier = Modifier.size(size * 0.54f)) {
+                    val w = this.size.width
+                    val h = this.size.height
+                    val strokeW = w * 0.09f
+                    drawRoundRect(
+                        color = Color.White,
+                        topLeft = Offset(w * 0.08f, h * 0.12f),
+                        size = Size(w * 0.84f, h * 0.76f),
+                        cornerRadius = CornerRadius(w * 0.10f, w * 0.10f),
+                        style = Stroke(width = strokeW)
+                    )
+                    drawRect(
+                        color = Color.White.copy(alpha = 0.28f),
+                        topLeft = Offset(w * 0.08f, h * 0.12f),
+                        size = Size(w * 0.84f, h * 0.24f)
+                    )
+                    drawLine(
+                        color = Color.White,
+                        start = Offset(w * 0.08f, h * 0.37f),
+                        end = Offset(w * 0.92f, h * 0.37f),
+                        strokeWidth = strokeW * 0.85f
+                    )
+                    drawLine(
+                        color = Color.White,
+                        start = Offset(w * 0.08f, h * 0.62f),
+                        end = Offset(w * 0.92f, h * 0.62f),
+                        strokeWidth = strokeW * 0.85f
+                    )
+                    drawLine(
+                        color = Color.White,
+                        start = Offset(w * 0.42f, h * 0.12f),
+                        end = Offset(w * 0.42f, h * 0.88f),
+                        strokeWidth = strokeW * 0.85f
+                    )
+                }
+            }
+            DocCategory.PRESENTATION -> {
+                Canvas(modifier = Modifier.size(size * 0.54f)) {
+                    val w = this.size.width
+                    val h = this.size.height
+                    val strokeW = w * 0.095f
+                    drawRoundRect(
+                        color = Color.White,
+                        topLeft = Offset(w * 0.08f, h * 0.14f),
+                        size = Size(w * 0.84f, h * 0.56f),
+                        cornerRadius = CornerRadius(w * 0.10f, w * 0.10f),
+                        style = Stroke(width = strokeW)
+                    )
+                    drawRoundRect(
+                        color = Color.White,
+                        topLeft = Offset(w * 0.24f, h * 0.38f),
+                        size = Size(w * 0.12f, h * 0.20f),
+                        cornerRadius = CornerRadius(w * 0.03f, w * 0.03f)
+                    )
+                    drawRoundRect(
+                        color = Color.White,
+                        topLeft = Offset(w * 0.44f, h * 0.28f),
+                        size = Size(w * 0.12f, h * 0.30f),
+                        cornerRadius = CornerRadius(w * 0.03f, w * 0.03f)
+                    )
+                    drawRoundRect(
+                        color = Color.White,
+                        topLeft = Offset(w * 0.64f, h * 0.33f),
+                        size = Size(w * 0.12f, h * 0.25f),
+                        cornerRadius = CornerRadius(w * 0.03f, w * 0.03f)
+                    )
+                    drawLine(
+                        color = Color.White,
+                        start = Offset(w * 0.50f, h * 0.70f),
+                        end = Offset(w * 0.50f, h * 0.88f),
+                        strokeWidth = strokeW,
+                        cap = StrokeCap.Round
+                    )
+                    drawLine(
+                        color = Color.White,
+                        start = Offset(w * 0.32f, h * 0.88f),
+                        end = Offset(w * 0.68f, h * 0.88f),
+                        strokeWidth = strokeW,
+                        cap = StrokeCap.Round
+                    )
+                }
+            }
+            DocCategory.TEXT -> {
+                Canvas(modifier = Modifier.size(size * 0.54f)) {
+                    val w = this.size.width
+                    val h = this.size.height
+                    val barH = h * 0.11f
+                    val radius = CornerRadius(barH / 2f, barH / 2f)
+                    drawRoundRect(
+                        color = Color.White,
+                        topLeft = Offset(w * 0.10f, h * 0.16f),
+                        size = Size(w * 0.80f, barH),
+                        cornerRadius = radius
+                    )
+                    drawRoundRect(
+                        color = Color.White,
+                        topLeft = Offset(w * 0.10f, h * 0.37f),
+                        size = Size(w * 0.65f, barH),
+                        cornerRadius = radius
+                    )
+                    drawRoundRect(
+                        color = Color.White,
+                        topLeft = Offset(w * 0.10f, h * 0.58f),
+                        size = Size(w * 0.80f, barH),
+                        cornerRadius = radius
+                    )
+                    drawRoundRect(
+                        color = Color.White,
+                        topLeft = Offset(w * 0.10f, h * 0.79f),
+                        size = Size(w * 0.48f, barH),
+                        cornerRadius = radius
+                    )
+                }
+            }
         }
     }
 }
@@ -565,7 +462,7 @@ fun OpenDocumentIllustration(modifier: Modifier = Modifier) {
             shadowElevation = 8.dp
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Text("X", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                FileTypeBadge(category = DocCategory.SPREADSHEET, size = 48.dp)
             }
         }
 
@@ -578,7 +475,7 @@ fun OpenDocumentIllustration(modifier: Modifier = Modifier) {
             shadowElevation = 12.dp
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Text("W", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+                FileTypeBadge(category = DocCategory.WORD, size = 52.dp)
             }
         }
     }
