@@ -46,17 +46,21 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.automirrored.rounded.FormatAlignLeft
 import androidx.compose.material.icons.automirrored.rounded.FormatAlignRight
 import androidx.compose.material.icons.automirrored.rounded.FormatIndentDecrease
 import androidx.compose.material.icons.automirrored.rounded.FormatIndentIncrease
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
+import androidx.compose.material.icons.automirrored.rounded.MergeType
+import androidx.compose.material.icons.automirrored.rounded.NoteAdd
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Reply
 import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AddBox
 import androidx.compose.material.icons.rounded.AddComment
-import androidx.compose.material.icons.rounded.Article
 import androidx.compose.material.icons.rounded.BorderAll
 import androidx.compose.material.icons.rounded.BorderClear
 import androidx.compose.material.icons.rounded.BorderOuter
@@ -84,9 +88,7 @@ import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.MergeType
 import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.NoteAdd
 import androidx.compose.material.icons.rounded.RateReview
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SaveAs
@@ -98,8 +100,6 @@ import androidx.compose.material.icons.rounded.Subscript
 import androidx.compose.material.icons.rounded.Superscript
 import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.rounded.TextFormat
-import androidx.compose.material.icons.rounded.VolumeOff
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -437,8 +437,10 @@ private fun parseJsonAny(json: String): Any? {
     return runCatching { WordJsonReader(trimmed).parse() }.getOrNull()
 }
 
+@Suppress("UNCHECKED_CAST")
 private fun Any?.asObj(): Map<String, Any?>? = this as? Map<String, Any?>
 
+@Suppress("UNCHECKED_CAST")
 private fun Any?.asArr(): List<Any?>? = this as? List<Any?>
 
 private fun Map<String, Any?>.str(vararg keys: String): String? {
@@ -899,7 +901,7 @@ fun WordEditorInputBridge(
         val imm = view.context.getSystemService(InputMethodManager::class.java)
         if (active) {
             view.requestFocus()
-            imm?.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)
+            imm?.showSoftInput(view, 0)
         } else {
             imm?.hideSoftInputFromWindow(view.windowToken, 0)
             view.clearFocus()
@@ -1323,7 +1325,7 @@ fun WordQuickFormatBar(
             QuickFormatButton(Icons.Rounded.AddComment, "Comment", false, onAddComment)
             QuickFormatButton(Icons.Rounded.Search, "Find", false, onOpenFind)
             QuickFormatButton(
-                if (isSpeaking) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,
+                if (isSpeaking) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
                 "Read aloud",
                 isSpeaking,
                 onToggleReadAloud
@@ -2047,7 +2049,7 @@ fun WordToolsBottomSheet(
                                 WordSheetPill("Delete row", false) { onTableCommand("table.deleteRow", "{}") }
                                 WordSheetPill("Delete col", false) { onTableCommand("table.deleteColumn", "{}") }
                                 WordSheetPill("Delete table", false) { onTableCommand("table.deleteTable", "{}") }
-                                WordSheetPill("Merge cells", false, Icons.Rounded.MergeType) { onTableCommand("table.merge", "{}") }
+                                WordSheetPill("Merge cells", false, Icons.AutoMirrored.Rounded.MergeType) { onTableCommand("table.merge", "{}") }
                                 WordSheetPill("All borders", false, Icons.Rounded.BorderAll) { onTableCommand("table.borders", """{"kind":"all"}""") }
                                 WordSheetPill("Outside", false, Icons.Rounded.BorderOuter) { onTableCommand("table.borders", """{"kind":"outside"}""") }
                                 WordSheetPill("No borders", false, Icons.Rounded.BorderClear) { onTableCommand("table.borders", """{"kind":"none"}""") }
@@ -2099,7 +2101,7 @@ fun WordToolsBottomSheet(
                                 }
                             }
                         }
-                        WordToolSheetRow(Icons.Rounded.NoteAdd, "Insert page break") {
+                        WordToolSheetRow(Icons.AutoMirrored.Rounded.NoteAdd, "Insert page break") {
                             onDismiss(); onInsertPageBreak()
                         }
                         WordToolSheetRow(Icons.Rounded.HistoryEdu, "Insert footnote") {
@@ -2110,12 +2112,12 @@ fun WordToolsBottomSheet(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Box(modifier = Modifier.weight(1f)) {
-                                WordToolSheetRow(Icons.Rounded.Article, "Edit header") {
+                                WordToolSheetRow(Icons.AutoMirrored.Rounded.Article, "Edit header") {
                                     onDismiss(); onEditHeader()
                                 }
                             }
                             Box(modifier = Modifier.weight(1f)) {
-                                WordToolSheetRow(Icons.Rounded.Article, "Edit footer") {
+                                WordToolSheetRow(Icons.AutoMirrored.Rounded.Article, "Edit footer") {
                                     onDismiss(); onEditFooter()
                                 }
                             }
@@ -2273,7 +2275,7 @@ fun WordToolsBottomSheet(
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         WordToolSheetRow(
-                            icon = if (isSpeaking) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,
+                            icon = if (isSpeaking) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
                             label = if (isSpeaking) "Stop read aloud" else "Read document aloud"
                         ) {
                             onDismiss(); onToggleReadAloud()

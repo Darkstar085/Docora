@@ -53,7 +53,7 @@ val buildRust = tasks.register<Exec>("buildRust") {
 
     environment("ANDROID_NDK_HOME", ndkPath)
     commandLine(
-        cargoExecutable, "ndk", "-t", "arm64-v8a", "-t", "x86_64", "--platform", "29",
+        cargoExecutable, "ndk", "-t", "arm64-v8a", "--platform", "29",
         "-o", nativeOutput.get().asFile.absolutePath,
         "build", "--release", "-p", "docora-engine", "--lib"
     )
@@ -90,7 +90,7 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
 
     buildFeatures { compose = true }
@@ -105,8 +105,8 @@ android {
     }
 
     sourceSets.getByName("main").apply {
-        jniLibs.srcDir(nativeOutput.get().asFile)
-        kotlin.srcDir(generatedBindings.get().asFile)
+        jniLibs.directories.add(nativeOutput.get().asFile.absolutePath)
+        kotlin.directories.add(generatedBindings.get().asFile.absolutePath)
     }
 }
 
@@ -125,6 +125,7 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.lottie.compose)
     implementation(libs.jna) {
         artifact {
             type = "aar"

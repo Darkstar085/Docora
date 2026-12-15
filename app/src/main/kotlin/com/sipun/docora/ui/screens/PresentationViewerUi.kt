@@ -34,6 +34,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.SpeakerNotes
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -46,9 +48,7 @@ import androidx.compose.material.icons.rounded.SaveAs
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Slideshow
-import androidx.compose.material.icons.rounded.SpeakerNotes
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -235,7 +235,7 @@ private fun SlideDetailCard(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.SpeakerNotes,
+                                    imageVector = Icons.AutoMirrored.Rounded.SpeakerNotes,
                                     contentDescription = "Toggle speaker notes",
                                     tint = if (notesExpanded || darkBg) Color.White else DocoraColors.Primary,
                                     modifier = Modifier.size(13.dp)
@@ -605,7 +605,7 @@ fun PresentationFullscreenOverlay(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.SpeakerNotes,
+                                imageVector = Icons.AutoMirrored.Rounded.SpeakerNotes,
                                 contentDescription = "Speaker notes",
                                 tint = Color.White,
                                 modifier = Modifier.size(16.dp)
@@ -770,14 +770,14 @@ fun PresentationBottomDock(
                 onClick = onSlides
             )
             PptxDockToolButton(
-                icon = Icons.Rounded.SpeakerNotes,
+                icon = Icons.AutoMirrored.Rounded.SpeakerNotes,
                 label = "Notes",
                 enabled = !busy,
                 active = notesVisible,
                 onClick = onToggleNotes
             )
             PptxDockToolButton(
-                icon = if (isSpeaking) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
+                icon = if (isSpeaking) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.VolumeUp,
                 label = if (isSpeaking) "Stop" else "Read Aloud",
                 enabled = !busy,
                 active = isSpeaking,
@@ -944,7 +944,7 @@ fun PresentationToolsBottomSheet(
                                                 )
                                                 if (slide.speakerNotes.isNotBlank()) {
                                                     Icon(
-                                                        imageVector = Icons.Rounded.SpeakerNotes,
+                                                        imageVector = Icons.AutoMirrored.Rounded.SpeakerNotes,
                                                         contentDescription = "Has notes",
                                                         tint = DocoraColors.Primary,
                                                         modifier = Modifier.size(13.dp)
@@ -1070,7 +1070,7 @@ fun PresentationToolsBottomSheet(
                     onSearchInDeck()
                 }
                 PptxToolSheetRow(
-                    Icons.Rounded.VolumeUp,
+                    Icons.AutoMirrored.Rounded.VolumeUp,
                     if (isSpeaking) "Stop read aloud" else "Read slide ${safeIndex + 1} aloud"
                 ) {
                     onDismiss()

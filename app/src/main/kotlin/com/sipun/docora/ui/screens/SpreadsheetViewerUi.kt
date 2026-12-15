@@ -40,16 +40,17 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.CallMerge
 import androidx.compose.material.icons.automirrored.rounded.FormatAlignLeft
 import androidx.compose.material.icons.automirrored.rounded.FormatAlignRight
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.automirrored.rounded.WrapText
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.BorderAll
 import androidx.compose.material.icons.rounded.Calculate
-import androidx.compose.material.icons.rounded.CallMerge
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -82,7 +83,6 @@ import androidx.compose.material.icons.rounded.VerticalAlignCenter
 import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.material.icons.rounded.ViewColumn
 import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material.icons.rounded.WrapText
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -2362,11 +2362,11 @@ fun SpreadsheetToolsBottomSheet(
                         FormatTogglePill(Icons.Rounded.FormatStrikethrough, "Strike", cellFormat.strike) {
                             onRunCommand("home.strikethrough", buildJsonObject("range" to targetRange))
                         }
-                        FormatTogglePill(Icons.Rounded.WrapText, "Wrap", cellFormat.wrap) {
+                        FormatTogglePill(Icons.AutoMirrored.Rounded.WrapText, "Wrap", cellFormat.wrap) {
                             onRunCommand("home.wrapText", buildJsonObject("range" to targetRange))
                         }
                         FormatTogglePill(
-                            Icons.Rounded.CallMerge,
+                            Icons.AutoMirrored.Rounded.CallMerge,
                             if (cellFormat.merged) "Unmerge" else "Merge",
                             cellFormat.merged
                         ) {

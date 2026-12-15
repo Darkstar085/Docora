@@ -1041,7 +1041,7 @@ class DocoraRepository(private val context: Context) {
                 val shapeText = paragraphs.joinToString("\n") { it.text.trim() }.trim()
                 onBlock(
                     PptxBlock.Shape(
-                        presetName = presetGeom!!,
+                        presetName = presetGeom,
                         text = shapeText,
                         fillColorHex = fillHex
                     )

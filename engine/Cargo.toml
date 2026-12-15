@@ -23,8 +23,6 @@ unsafe_code = "forbid"
 hayro-interpret = { git = "https://github.com/bearcraft-studios/pdfcraft-android", rev = "6873a87e0acecae61c0ac02422deb99e890abdf7" }
 hayro = { git = "https://github.com/bearcraft-studios/pdfcraft-android", rev = "6873a87e0acecae61c0ac02422deb99e890abdf7" }
 hayro-syntax = { git = "https://github.com/bearcraft-studios/pdfcraft-android", rev = "6873a87e0acecae61c0ac02422deb99e890abdf7" }
-hayro-cmap = { git = "https://github.com/bearcraft-studios/pdfcraft-android", rev = "6873a87e0acecae61c0ac02422deb99e890abdf7" }
-hayro-postscript = { git = "https://github.com/bearcraft-studios/pdfcraft-android", rev = "6873a87e0acecae61c0ac02422deb99e890abdf7" }
 hayro-jbig2 = { git = "https://github.com/bearcraft-studios/pdfcraft-android", rev = "6873a87e0acecae61c0ac02422deb99e890abdf7" }
 lopdf = { git = "https://github.com/bearcraft-studios/pdfcraft-android", rev = "6873a87e0acecae61c0ac02422deb99e890abdf7" }
 vello_common = { git = "https://github.com/bearcraft-studios/pdfcraft-android", rev = "6873a87e0acecae61c0ac02422deb99e890abdf7" }

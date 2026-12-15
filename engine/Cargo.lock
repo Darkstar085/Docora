@@ -6563,13 +6563,3 @@ dependencies = [
  "syn 3.0.10",
  "winnow",
 ]
-
-[[patch.unused]]
-name = "hayro-cmap"
-version = "0.1.0"
-source = "git+https://github.com/bearcraft-studios/pdfcraft-android?rev=6873a87e0acecae61c0ac02422deb99e890abdf7#6873a87e0acecae61c0ac02422deb99e890abdf7"
-
-[[patch.unused]]
-name = "hayro-postscript"
-version = "0.1.0"
-source = "git+https://github.com/bearcraft-studios/pdfcraft-android?rev=6873a87e0acecae61c0ac02422deb99e890abdf7#6873a87e0acecae61c0ac02422deb99e890abdf7"

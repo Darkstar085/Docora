@@ -60,9 +60,12 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.sipun.docora.data.AppReleaseInfo
+import com.sipun.docora.data.AppUpdater
 import com.sipun.docora.data.DocoraRepository
 import com.sipun.docora.data.FilesPreferences
 import com.sipun.docora.data.PptxSlideDetail
+import com.sipun.docora.data.UpdateCheckResult
 import com.sipun.docora.engine.DocoraException
 import com.sipun.docora.engine.DocoraSession
 import com.sipun.docora.engine.RenderedPage
@@ -82,8 +85,10 @@ import com.sipun.docora.model.RecentDocument
 import com.sipun.docora.model.SortOption
 import com.sipun.docora.model.SupportedFormatsSpec
 import com.sipun.docora.model.filterAndSortDocuments
+import com.sipun.docora.ui.components.DownloadProgressDialog
 import com.sipun.docora.ui.components.FloatingPillNavigation
-import com.sipun.docora.ui.components.SettingsPlaceholderDialog
+import com.sipun.docora.ui.components.UpToDateDialog
+import com.sipun.docora.ui.components.UpdateAvailableDialog
 import com.sipun.docora.ui.screens.DocumentViewerScreen
 import com.sipun.docora.ui.screens.ExcelColorChoices
 import com.sipun.docora.ui.screens.ExcelFilterValue
@@ -98,6 +103,7 @@ import com.sipun.docora.ui.screens.FilesScreen
 import com.sipun.docora.ui.screens.HomeScreen
 import com.sipun.docora.ui.screens.ReadableOutputDialog
 import com.sipun.docora.ui.screens.RecentScreen
+import com.sipun.docora.ui.screens.SettingsScreen
 import com.sipun.docora.ui.screens.WordColorChoices
 import com.sipun.docora.ui.screens.WordCommentItem
 import com.sipun.docora.ui.screens.WordFindState
@@ -129,7 +135,9 @@ import com.sipun.docora.ui.theme.DocoraColors
 import com.sipun.docora.ui.theme.DocoraTheme
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -180,6 +188,18 @@ private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
     val scope = rememberCoroutineScope()
     var selectedTab by rememberSaveable { mutableStateOf(DocTab.HOME) }
     var showSettings by remember { mutableStateOf(false) }
+
+    val appContext = LocalContext.current.applicationContext
+    val updater = remember(appContext) { AppUpdater(appContext) }
+    val currentVersion = remember(updater) { updater.currentVersionName() }
+    var isCheckingUpdates by remember { mutableStateOf(false) }
+    var availableUpdate by remember { mutableStateOf<AppReleaseInfo?>(null) }
+    var downloadedApk by remember { mutableStateOf<File?>(null) }
+    var isDownloadingUpdate by remember { mutableStateOf(false) }
+    var downloadBytes by remember { mutableStateOf(0L) }
+    var downloadTotalBytes by remember { mutableStateOf(0L) }
+    var downloadJob by remember { mutableStateOf<Job?>(null) }
+    var showUpToDate by remember { mutableStateOf(false) }
 
     val initialPrefs = remember { repository.loadFilesPreferences() }
     var sortOption by remember { mutableStateOf(initialPrefs.sortOption) }
@@ -471,6 +491,86 @@ private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
 
     LaunchedEffect(Unit) {
         refreshLibrary()
+    }
+
+    LaunchedEffect(Unit) {
+        when (val result = updater.checkForUpdate()) {
+            is UpdateCheckResult.UpdateAvailable -> {
+                availableUpdate = result.release
+                downloadedApk = null
+            }
+            else -> Unit
+        }
+    }
+
+    val installPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        val apk = downloadedApk
+        if (apk != null && apk.exists() && updater.canInstallPackages()) {
+            updater.installApk(apk)
+        }
+    }
+
+    fun installOrRequestPermission(apk: File) {
+        if (updater.canInstallPackages()) {
+            updater.installApk(apk)
+        } else {
+            installPermissionLauncher.launch(updater.installPermissionIntent())
+        }
+    }
+
+    fun checkForUpdatesManually() {
+        if (isCheckingUpdates) return
+        scope.launch {
+            isCheckingUpdates = true
+            try {
+                when (val result = updater.checkForUpdate()) {
+                    is UpdateCheckResult.UpdateAvailable -> {
+                        availableUpdate = result.release
+                        downloadedApk = null
+                    }
+                    UpdateCheckResult.UpToDate -> {
+                        showUpToDate = true
+                    }
+                    is UpdateCheckResult.Error -> {
+                        openError = result.message
+                    }
+                }
+            } finally {
+                isCheckingUpdates = false
+            }
+        }
+    }
+
+    fun startUpdateDownload(release: AppReleaseInfo) {
+        val apkUrl = release.apkUrl
+        if (apkUrl.isNullOrBlank()) {
+            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(release.htmlUrl))
+            context.startActivity(browserIntent)
+            availableUpdate = null
+            return
+        }
+        downloadJob?.cancel()
+        isDownloadingUpdate = true
+        downloadBytes = 0L
+        downloadTotalBytes = release.apkSizeBytes
+        downloadJob = scope.launch {
+            try {
+                val apkFile = updater.downloadApk(apkUrl) { bytes, total ->
+                    downloadBytes = bytes
+                    if (total > 0L) downloadTotalBytes = total
+                }
+                downloadedApk = apkFile
+                isDownloadingUpdate = false
+                installOrRequestPermission(apkFile)
+            } catch (_: CancellationException) {
+                isDownloadingUpdate = false
+            } catch (e: Exception) {
+                isDownloadingUpdate = false
+                openError = e.message ?: "Unable to download update."
+            }
+        }
     }
 
     fun openCopiedDocument(
@@ -2202,6 +2302,13 @@ private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
             },
             richSlides = richSlides
         )
+    } else if (showSettings) {
+        SettingsScreen(
+            currentVersion = currentVersion,
+            isCheckingUpdates = isCheckingUpdates,
+            onCheckForUpdates = { checkForUpdatesManually() },
+            onBack = { showSettings = false }
+        )
     } else {
         val navBottomInset = PaddingValues(bottom = 92.dp)
         Box(modifier = Modifier.fillMaxSize()) {
@@ -2295,8 +2402,41 @@ private fun DocoraApp(repository: DocoraRepository, engine: DocoraSession) {
         }
     }
 
-    if (showSettings) {
-        SettingsPlaceholderDialog(onDismiss = { showSettings = false })
+    if (isDownloadingUpdate && availableUpdate != null) {
+        DownloadProgressDialog(
+            versionName = availableUpdate!!.versionName,
+            downloadedBytes = downloadBytes,
+            totalBytes = downloadTotalBytes,
+            onCancel = {
+                downloadJob?.cancel()
+                isDownloadingUpdate = false
+            }
+        )
+    } else if (availableUpdate != null) {
+        val release = availableUpdate!!
+        val apk = downloadedApk
+        UpdateAvailableDialog(
+            release = release,
+            currentVersion = currentVersion,
+            isDownloaded = apk != null && apk.exists(),
+            onDownloadOrOpen = { startUpdateDownload(release) },
+            onInstall = {
+                if (apk != null && apk.exists()) {
+                    installOrRequestPermission(apk)
+                }
+            },
+            onDismiss = {
+                availableUpdate = null
+                downloadedApk = null
+            }
+        )
+    }
+
+    if (showUpToDate) {
+        UpToDateDialog(
+            currentVersion = currentVersion,
+            onDismiss = { showUpToDate = false }
+        )
     }
 
     passwordPrompt?.let { prompt ->
