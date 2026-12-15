@@ -35,7 +35,7 @@ class AppUpdater(private val context: Context) {
 
     companion object {
         private const val LATEST_RELEASE_API =
-            "https://api.github.com/repos/Darkstar085-dev/Docora/releases/latest"
+            "https://api.github.com/repos/Darkstar085/Docora/releases/latest"
     }
 
     fun currentVersionName(): String =
@@ -115,7 +115,7 @@ class AppUpdater(private val context: Context) {
                         notes = json.optString("body").ifBlank { "New release available." },
                         releaseDate = publishedAt,
                         htmlUrl = json.optString("html_url")
-                            .ifBlank { "https://github.com/Darkstar085-dev/Docora/releases/latest" },
+                            .ifBlank { "https://github.com/Darkstar085/Docora/releases/latest" },
                         apkUrl = chosenUrl,
                         apkSizeBytes = chosenSize
                     )

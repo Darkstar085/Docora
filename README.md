@@ -1,319 +1,211 @@
-# Docora
+<div align="center">
 
-A native Android document viewer and lightweight editor built with Kotlin, Jetpack Compose and Rust.
+<p align="center">
+  <img src=".github/assets/docora_banner.png" alt="Docora logo" width="70%">
+</p>
 
-**Application ID:** `com.sipun.docora`
+A fast, privacy-friendly offline document viewer and editor for Android, powered by a native Rust engine.
 
-## Current capabilities
+<p align="center">
+  <img src="https://img.shields.io/badge/Android-API%2029%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android API 29+">
+  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Darkstar085/Docora/main/.github/badges/kotlin.json&style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin version">
+  <img src="https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose">
+  <img src="https://img.shields.io/badge/Engine-Rust%20%2B%20UniFFI-000000?style=for-the-badge&logo=rust&logoColor=white" alt="Rust + UniFFI">
+  <img src="https://img.shields.io/github/v/release/Darkstar085/Docora?style=for-the-badge&label=Latest%20Release&color=FF6F00" alt="Latest Release">
+  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Darkstar085/Docora/main/.github/badges/downloads.json&style=for-the-badge&label=APK%20Downloads" alt="APK Downloads">
+  <img src="https://img.shields.io/github/license/Darkstar085/Docora?style=for-the-badge&color=E91E63" alt="MIT License">
+</p>
 
-- Open local documents through Android's Storage Access Framework.
-- PDF: render pages and navigate between them.
-- Word: render pages and insert text at the current document cursor.
-- PowerPoint: read PPTX slide text and navigate slides (read-only; layout and embedded media are not rendered).
-- Spreadsheets: display a worksheet viewport and edit cell values or formulas.
-- Save a copy through Android's document picker.
-- Process documents locally; no account or server is required.
+</div>
 
-Supported formats depend on the native engines: PDF; DOC/DOCX, ODT, RTF and TXT; XLS/XLSX/XLSM/XLSB, ODS, CSV and TSV; PPTX text preview.
+---
 
-## Build in Android Studio
+## Screenshots
 
-Open the repository root in Android Studio and allow Gradle sync to finish.
+### Home & Library
 
-Install these tools first:
+<p align="center">
+  <img src=".github/assets/home.png" width="31%" alt="Docora Home screen">
+  <img src=".github/assets/files.png" width="31%" alt="Docora Files list">
+  <img src=".github/assets/files_folders.png" width="31%" alt="Docora Folder view">
+</p>
 
-- JDK 17 (Android Studio's bundled JDK is suitable).
-- Android SDK Platform 37.
-- Android NDK 30.0.16138531 (SDK Manager → SDK Tools → NDK Side by side).
-- Rust 1.99.0 with the `aarch64-linux-android` target.
-- `cargo-ndk` (`cargo install cargo-ndk --locked`).
+### Settings & About
 
-The Rust toolchain and Android target are also recorded in `rust-toolchain.toml`. Gradle builds the native library and generates UniFFI Kotlin bindings during `preBuild`.
+<p align="center">
+  <img src=".github/assets/settings.png" width="31%" alt="Docora Settings">
+  <img src=".github/assets/about.png" width="31%" alt="Docora About screen">
+</p>
 
-From the repository root:
+---
 
-```sh
+## Features
+
+### Document Library & Storage
+- Open documents directly from the system picker or scan device storage automatically with all-files access
+- Browse documents in **List**, **Grid**, or **Folder** view with collapsible folder sections
+- Sort by name, date modified, size, or file type, and filter by category (PDF, Word, Spreadsheets, Presentations, Text)
+- Rename, delete, share, and inspect document details, plus a grouped **Recent** history tab
+
+### PDF Viewer & Editor
+- High-speed native PDF rendering powered by `pdfcraft` (Rust)
+- Text selection, search across pages, bookmarks/outline, page thumbnails, and reading mode
+- Highlight, draw, comment, sign, rotate, duplicate, insert blank pages, reorder, crop, and export
+
+### Word & Text
+- View and edit `.docx`, `.doc`, `.odt`, `.rtf`, `.txt`, and `.md` documents powered by `wordcraft` (Rust)
+- Rich formatting controls, undo/redo, find & replace, tables, footnotes/endnotes, headers/footers, and Read Aloud (TTS)
+
+### Spreadsheets & Presentations
+- View and edit `.xlsx`, `.xls`, `.xlsm`, `.xlsb`, `.ods`, `.csv`, and `.tsv` sheets powered by `gridcraft` (Rust)
+- Formula bar, cell formatting, merge/wrap, find, and fit-to-page PDF export
+- Slide viewer for `.pptx` decks with speaker notes, thumbnails, Read Aloud, and PDF export
+
+### Android Integration
+- In-app GitHub Releases updater with APK download progress and verified package installation
+- Zero cloud backup or device-transfer retention (`allowBackup="false"`, `dataExtractionRules`) so uninstalling removes all app data
+
+---
+
+## Download
+
+Get the latest available version from [**GitHub Releases**](https://github.com/Darkstar085/Docora/releases/latest).
+
+For a development build, clone the repository and build the debug APK locally using the instructions below.
+
+---
+
+## Tech Stack
+
+| Area               | Technology                        |
+|--------------------|-----------------------------------|
+| Language           | Kotlin 2.3.21 + Rust 1.99.0       |
+| UI                 | Jetpack Compose + Material 3      |
+| Native Bridge      | UniFFI 0.32.2 + `cargo-ndk`       |
+| Document Engines   | `pdfcraft`, `wordcraft`, `gridcraft` |
+| Animations         | Lottie Compose 6.7.1              |
+| Build              | Gradle 9.9.3 + AGP 9.2.1          |
+| Java               | Java 17                           |
+| Minimum Android    | Android 10 / API 29               |
+| Compile / Target   | Android API 37 / 36               |
+| Supported ABI      | `arm64-v8a`                       |
+
+---
+
+## Project Structure
+
+```text
+.
+├── .github/
+│   ├── assets/                         # README screenshots and banner
+│   ├── badges/                         # Download and Kotlin badge data
+│   ├── scripts/                        # Build, release, badge, and cleanup helpers
+│   └── workflows/                      # Debug build, release, badge, and cleanup workflows
+├── app/
+│   ├── build.gradle.kts                # Android config, Rust NDK build, signing, dependencies
+│   └── src/main/
+│       ├── AndroidManifest.xml
+│       ├── kotlin/com/sipun/docora/
+│       │   ├── MainActivity.kt
+│       │   ├── data/                   # Repository, scanning, and GitHub app updater
+│       │   ├── model/                  # Document models and sorting/filtering
+│       │   └── ui/
+│       │       ├── components/         # Shared UI components, navigation, update dialogs
+│       │       ├── screens/            # Home, Files, Recent, Settings/About, viewers
+│       │       └── theme/              # Colors, typography, shapes
+│       └── res/                        # Drawables, raw Lottie assets, XML configs
+├── engine/
+│   ├── Cargo.toml                      # Rust cdylib wrapping pdfcraft, wordcraft, gridcraft
+│   ├── bindgen/                        # UniFFI Kotlin bindings generator
+│   └── src/lib.rs
+├── gradle/
+│   ├── libs.versions.toml              # Centralized dependency versions
+│   └── wrapper/
+├── build.gradle.kts
+├── settings.gradle.kts
+├── rust-toolchain.toml
+├── README.md
+└── LICENSE
+```
+
+---
+
+## Build from Source
+
+Prerequisites:
+- JDK 17 & Android SDK + NDK `30.0.16138531`
+- Rust `1.99.0` with `aarch64-linux-android` target and `cargo-ndk`
+
+Clone the repository:
+
+```bash
+git clone https://github.com/Darkstar085/Docora.git
+cd Docora
+```
+
+For a debug build:
+
+```bash
 ./gradlew assembleDebug
 ```
 
-The first build downloads and compiles the three pinned Rust engines and can take a while. The initial native build targets `arm64-v8a`; the generated APK is under `app/build/outputs/apk/debug/`.
+The release build is minified and resource-shrunk. Release signing is configured through `keystore.properties` or environment variables:
 
-## Project layout
+```text
+ANDROID_KEYSTORE_FILE
+ANDROID_KEYSTORE_PASSWORD
+ANDROID_KEY_ALIAS
+ANDROID_KEY_PASSWORD
+```
 
-- `app/`: Android application, Compose UI and file handling.
-- `engine/`: UniFFI wrapper around the PDF, Word and spreadsheet engines.
-- `engine/Cargo.toml`: immutable upstream Git revisions for the native engines.
+After configuring the signing credentials, build the release APK with:
 
-## Development status
+```bash
+./gradlew assembleRelease
+```
 
-This is an initial implementation. The native engine API is exposed to the app, but the UI is intentionally a first pass: advanced PDF annotations/forms, full Word formatting, spreadsheet formula editing controls, search, undo/redo and robust document replacement/save-back flows still need dedicated UI work and device testing.
+---
 
-## Third-party acknowledgements and licenses
+## Privacy & Network
 
-Docora uses these independent open-source projects as pinned dependencies:
+Docora is **offline-first**: all document rendering, editing, and storage scanning happen locally on your device.
 
-| Component | Upstream | License |
-|---|---|---|
-| PdfCraft Android | [bearcraft-studios/pdfcraft-android](https://github.com/bearcraft-studios/pdfcraft-android) | MIT OR Apache-2.0 |
-| WordCraft Android | [bearcraft-studios/wordcraft-android](https://github.com/bearcraft-studios/wordcraft-android) | MIT OR Apache-2.0 |
-| GridCraft Android | [bearcraft-studios/gridcraft-android](https://github.com/bearcraft-studios/gridcraft-android) | MIT OR Apache-2.0 |
-| UniFFI | [mozilla/uniffi-rs](https://github.com/mozilla/uniffi-rs) | MPL-2.0 |
-| JNA | [java-native-access/jna](https://github.com/java-native-access/jna) | Apache-2.0 (also LGPL-2.1) |
-| AndroidX and Jetpack Compose | [AndroidX](https://developer.android.com/jetpack/androidx) | Apache-2.0 |
-| Kotlin Coroutines | [Kotlin/kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines) | Apache-2.0 |
+Network access is used only for checking and downloading app updates from GitHub Releases (or opening external links you tap in **About**).
 
-The engine projects' upstream `NOTICE` and `ATTRIBUTION.md` files identify their bundled third-party crates and assets. Review those files when changing pinned revisions or preparing a release. PdfCraft, WordCraft and GridCraft are independent projects; Docora is not affiliated with or endorsed by Microsoft, Adobe or other document-format vendors.
+---
 
-The license texts and copyright notices for the pinned PdfCraft, WordCraft and GridCraft revisions are reproduced below. Preserve these notices when redistributing the corresponding software. This README includes the Apache License 2.0 text used by those dependencies.
+## Credits & Open-Source Licenses
 
-### PdfCraft Android — MIT License
+Docora is built with the following open-source libraries and projects:
 
-MIT License
+| Library | Purpose | License |
+|---------|---------|---------|
+| [pdfcraft-android](https://github.com/bearcraft-studios/pdfcraft-android) | Native Rust PDF rendering & editing | [Apache-2.0](https://github.com/bearcraft-studios/pdfcraft-android/blob/main/LICENSE) |
+| [wordcraft-android](https://github.com/bearcraft-studios/wordcraft-android) | Native Rust Word/document engine | [Apache-2.0](https://github.com/bearcraft-studios/wordcraft-android/blob/main/LICENSE) |
+| [gridcraft-android](https://github.com/bearcraft-studios/gridcraft-android) | Native Rust spreadsheet engine | [Apache-2.0](https://github.com/bearcraft-studios/gridcraft-android/blob/main/LICENSE) |
+| [UniFFI](https://github.com/mozilla/uniffi-rs) | Rust-to-Kotlin FFI bindings | [MPL-2.0](https://github.com/mozilla/uniffi-rs/blob/main/LICENSE) |
+| [cargo-ndk](https://github.com/bbqsrc/cargo-ndk) | Cargo Android NDK cross-compiler | [MIT / Apache-2.0](https://github.com/bbqsrc/cargo-ndk/blob/main/LICENSE-MIT) |
+| [serde_json](https://github.com/serde-rs/json) | Rust JSON serialization | [MIT / Apache-2.0](https://github.com/serde-rs/json/blob/master/LICENSE-MIT) |
+| [thiserror](https://github.com/dtolnay/thiserror) | Rust error derive macros | [MIT / Apache-2.0](https://github.com/dtolnay/thiserror/blob/master/LICENSE-MIT) |
+| [Jetpack Compose & AndroidX](https://github.com/androidx/androidx) | Android UI, Material 3, lifecycle, core-ktx | [Apache-2.0](https://github.com/androidx/androidx/blob/androidx-main/LICENSE.txt) |
+| [Kotlinx Coroutines](https://github.com/Kotlin/kotlinx.coroutines) | Asynchronous concurrency | [Apache-2.0](https://github.com/Kotlin/kotlinx.coroutines/blob/master/LICENSE.txt) |
+| [Lottie Android](https://github.com/airbnb/lottie-android) | Vector animations in Compose | [Apache-2.0](https://github.com/airbnb/lottie-android/blob/master/LICENSE) |
+| [JNA](https://github.com/java-native-access/jna) | Native library access for UniFFI | [LGPL-2.1 / Apache-2.0](https://github.com/java-native-access/jna/blob/master/LICENSE) |
 
-Copyright (c) 2026 ArtCraft Team and the PdfCraft contributors
+---
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+## License
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Docora is released under the **MIT License**.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+See [LICENSE](LICENSE) for the full license text.
 
-### WordCraft Android — MIT License
+---
 
-MIT License
+<div align="center">
 
-Copyright (c) 2026 ArtCraft Team and the WordCraft contributors
+**Docora — Your documents, in one place.**
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Made with ❤️ by Sipun
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-### GridCraft Android — MIT License
-
-MIT License
-
-Copyright (c) 2026 ArtCraft Team and the GridCraft contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-### Apache License 2.0
-
-
-                                 Apache License
-                           Version 2.0, January 2004
-                        http://www.apache.org/licenses/
-
-   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
-
-   1. Definitions.
-
-      "License" shall mean the terms and conditions for use, reproduction,
-      and distribution as defined by Sections 1 through 9 of this document.
-
-      "Licensor" shall mean the copyright owner or entity authorized by
-      the copyright owner that is granting the License.
-
-      "Legal Entity" shall mean the union of the acting entity and all
-      other entities that control, are controlled by, or are under common
-      control with that entity. For the purposes of this definition,
-      "control" means (i) the power, direct or indirect, to cause the
-      direction or management of such entity, whether by contract or
-      otherwise, or (ii) ownership of fifty percent (50%) or more of the
-      outstanding shares, or (iii) beneficial ownership of such entity.
-
-      "You" (or "Your") shall mean an individual or Legal Entity
-      exercising permissions granted by this License.
-
-      "Source" form shall mean the preferred form for making modifications,
-      including but not limited to software source code, documentation
-      source, and configuration files.
-
-      "Object" form shall mean any form resulting from mechanical
-      transformation or translation of a Source form, including but
-      not limited to compiled object code, generated documentation,
-      and conversions to other media types.
-
-      "Work" shall mean the work of authorship, whether in Source or
-      Object form, made available under the License, as indicated by a
-      copyright notice that is included in or attached to the work
-      (an example is provided in the Appendix below).
-
-      "Derivative Works" shall mean any work, whether in Source or Object
-      form, that is based on (or derived from) the Work and for which the
-      editorial revisions, annotations, elaborations, or other modifications
-      represent, as a whole, an original work of authorship. For the purposes
-      of this License, Derivative Works shall not include works that remain
-      separable from, or merely link (or bind by name) to the interfaces of,
-      the Work and Derivative Works thereof.
-
-      "Contribution" shall mean any work of authorship, including
-      the original version of the Work and any modifications or additions
-      to that Work or Derivative Works thereof, that is intentionally
-      submitted to Licensor for inclusion in the Work by the copyright owner
-      or by an individual or Legal Entity authorized to submit on behalf of
-      the copyright owner. For the purposes of this definition, "submitted"
-      means any form of electronic, verbal, or written communication sent
-      to the Licensor or its representatives, including but not limited to
-      communication on electronic mailing lists, source code control systems,
-      and issue tracking systems that are managed by, or on behalf of, the
-      Licensor for the purpose of discussing and improving the Work, but
-      excluding communication that is conspicuously marked or otherwise
-      designated in writing by the copyright owner as "Not a Contribution."
-
-      "Contributor" shall mean Licensor and any individual or Legal Entity
-      on behalf of whom a Contribution has been received by Licensor and
-      subsequently incorporated within the Work.
-
-   2. Grant of Copyright License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      copyright license to reproduce, prepare Derivative Works of,
-      publicly display, publicly perform, sublicense, and distribute the
-      Work and such Derivative Works in Source or Object form.
-
-   3. Grant of Patent License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      (except as stated in this section) patent license to make, have made,
-      use, offer to sell, sell, import, and otherwise transfer the Work,
-      where such license applies only to those patent claims licensable
-      by such Contributor that are necessarily infringed by their
-      Contribution(s) alone or by combination of their Contribution(s)
-      with the Work to which such Contribution(s) was submitted. If You
-      institute patent litigation against any entity (including a
-      cross-claim or counterclaim in a lawsuit) alleging that the Work
-      or a Contribution incorporated within the Work constitutes direct
-      or contributory patent infringement, then any patent licenses
-      granted to You under this License for that Work shall terminate
-      as of the date such litigation is filed.
-
-   4. Redistribution. You may reproduce and distribute copies of the
-      Work or Derivative Works thereof in any medium, with or without
-      modifications, and in Source or Object form, provided that You
-      meet the following conditions:
-
-      (a) You must give any other recipients of the Work or
-          Derivative Works a copy of this License; and
-
-      (b) You must cause any modified files to carry prominent notices
-          stating that You changed the files; and
-
-      (c) You must retain, in the Source form of any Derivative Works
-          that You distribute, all copyright, patent, trademark, and
-          attribution notices from the Source form of the Work,
-          excluding those notices that do not pertain to any part of
-          the Derivative Works; and
-
-      (d) If the Work includes a "NOTICE" text file as part of its
-          distribution, then any Derivative Works that You distribute must
-          include a readable copy of the attribution notices contained
-          within such NOTICE file, excluding those notices that do not
-          pertain to any part of the Derivative Works, in at least one
-          of the following places: within a NOTICE text file distributed
-          as part of the Derivative Works; within the Source form or
-          documentation, if provided along with the Derivative Works; or,
-          within a display generated by the Derivative Works, if and
-          wherever such third-party notices normally appear. The contents
-          of the NOTICE file are for informational purposes only and
-          do not modify the License. You may add Your own attribution
-          notices within Derivative Works that You distribute, alongside
-          or as an addendum to the NOTICE text from the Work, provided
-          that such additional attribution notices cannot be construed
-          as modifying the License.
-
-      You may add Your own copyright statement to Your modifications and
-      may provide additional or different license terms and conditions
-      for use, reproduction, or distribution of Your modifications, or
-      for any such Derivative Works as a whole, provided Your use,
-      reproduction, and distribution of the Work otherwise complies with
-      the conditions stated in this License.
-
-   5. Submission of Contributions. Unless You explicitly state otherwise,
-      any Contribution intentionally submitted for inclusion in the Work
-      by You to the Licensor shall be under the terms and conditions of
-      this License, without any additional terms or conditions.
-      Notwithstanding the above, nothing herein shall supersede or modify
-      the terms of any separate license agreement you may have executed
-      with Licensor regarding such Contributions.
-
-   6. Trademarks. This License does not grant permission to use the trade
-      names, trademarks, service marks, or product names of the Licensor,
-      except as required for reasonable and customary use in describing the
-      origin of the Work and reproducing the content of the NOTICE file.
-
-   7. Disclaimer of Warranty. Unless required by applicable law or
-      agreed to in writing, Licensor provides the Work (and each
-      Contributor provides its Contributions) on an "AS IS" BASIS,
-      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
-      implied, including, without limitation, any warranties or conditions
-      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
-      PARTICULAR PURPOSE. You are solely responsible for determining the
-      appropriateness of using or redistributing the Work and assume any
-      risks associated with Your exercise of permissions under this License.
-
-   8. Limitation of Liability. In no event and under no legal theory,
-      whether in tort (including negligence), contract, or otherwise,
-      unless required by applicable law (such as deliberate and grossly
-      negligent acts) or agreed to in writing, shall any Contributor be
-      liable to You for damages, including any direct, indirect, special,
-      incidental, or consequential damages of any character arising as a
-      result of this License or out of the use or inability to use the
-      Work (including but not limited to damages for loss of goodwill,
-      work stoppage, computer failure or malfunction, or any and all
-      other commercial damages or losses), even if such Contributor
-      has been advised of the possibility of such damages.
-
-   9. Accepting Warranty or Additional Liability. While redistributing
-      the Work or Derivative Works thereof, You may choose to offer,
-      and charge a fee for, acceptance of support, warranty, indemnity,
-      or other liability obligations and/or rights consistent with this
-      License. However, in accepting such obligations, You may act only
-      on Your own behalf and on Your sole responsibility, not on behalf
-      of any other Contributor, and only if You agree to indemnify,
-      defend, and hold each Contributor harmless for any liability
-      incurred by, or claims asserted against, such Contributor by reason
-      of your accepting any such warranty or additional liability.
-
-   END OF TERMS AND CONDITIONS
+</div>

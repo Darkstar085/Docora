@@ -8,6 +8,12 @@ plugins {
 }
 
 val engineDir = rootDir.resolve("engine")
+val signingPropertiesFile = rootProject.file("keystore.properties")
+val signingProperties = Properties().apply {
+    if (signingPropertiesFile.exists()) {
+        signingPropertiesFile.inputStream().use { load(it) }
+    }
+}
 val nativeOutput = layout.buildDirectory.dir("rust/jniLibs")
 val generatedBindings = layout.buildDirectory.dir("generated/uniffi")
 val cargoExecutable = run {
@@ -91,6 +97,39 @@ android {
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a") }
+    }
+
+    signingConfigs {
+        create("release") {
+            val keystorePath = signingProperties.getProperty("storeFile")
+                ?.takeIf { it.isNotBlank() }
+                ?: System.getenv("ANDROID_KEYSTORE_FILE")
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = rootProject.file(keystorePath)
+            }
+            storePassword = signingProperties.getProperty("storePassword")
+                ?.takeIf { it.isNotBlank() }
+                ?: System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            keyAlias = signingProperties.getProperty("keyAlias")
+                ?.takeIf { it.isNotBlank() }
+                ?: System.getenv("ANDROID_KEY_ALIAS")
+            keyPassword = signingProperties.getProperty("keyPassword")
+                ?.takeIf { it.isNotBlank() }
+                ?: System.getenv("ANDROID_KEY_PASSWORD")
+        }
+    }
+
+    buildTypes {
+        debug {}
+        release {
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
     }
 
     buildFeatures { compose = true }
