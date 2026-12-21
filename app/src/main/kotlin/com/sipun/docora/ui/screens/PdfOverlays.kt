@@ -465,7 +465,7 @@ fun PdfBookmarksDialog(
                 }
                 if (bookmarks.isEmpty()) {
                     Text(
-                        "No bookmarks in this PDF yet. Tap the bookmark icon above to add one for page $currentPage.",
+                        "No bookmarks yet.",
                         style = MaterialTheme.typography.bodyMedium
                     )
                 } else {

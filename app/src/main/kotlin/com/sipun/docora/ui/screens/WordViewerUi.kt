@@ -152,8 +152,6 @@ import com.sipun.docora.ui.theme.docoraSheetRowBorder
 import com.sipun.docora.ui.theme.docoraSheetRowColor
 import com.sipun.docora.ui.theme.docoraSheetSecondaryTextColor
 import com.sipun.docora.ui.theme.docoraSheetTextColor
-import com.sipun.docora.ui.theme.docoraViewerGlassBorder
-import com.sipun.docora.ui.theme.docoraViewerGlassColor
 import java.util.Locale
 import kotlin.math.hypot
 

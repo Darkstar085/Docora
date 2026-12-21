@@ -1,5 +1,6 @@
 package com.sipun.docora.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,6 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -100,13 +103,13 @@ private fun OpenDocumentHero(
         Spacer(Modifier.height(24.dp))
         val glassOn = LocalLiquidGlassEnabled.current
         val openBorder = if (glassOn) {
-            androidx.compose.foundation.BorderStroke(
+            BorderStroke(
                 width = 1.dp,
-                brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                brush = Brush.verticalGradient(
                     listOf(
-                        androidx.compose.ui.graphics.Color.White.copy(alpha = 0.50f),
-                        androidx.compose.ui.graphics.Color.White.copy(alpha = 0.14f),
-                        androidx.compose.ui.graphics.Color.White.copy(alpha = 0.28f)
+                        Color.White.copy(alpha = 0.50f),
+                        Color.White.copy(alpha = 0.14f),
+                        Color.White.copy(alpha = 0.28f)
                     )
                 )
             )
@@ -121,7 +124,7 @@ private fun OpenDocumentHero(
             border = openBorder,
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (glassOn) DocoraColors.Primary.copy(alpha = 0.72f) else DocoraColors.Primary,
-                contentColor = if (glassOn) androidx.compose.ui.graphics.Color.White else DocoraColors.OnPrimary
+                contentColor = if (glassOn) Color.White else DocoraColors.OnPrimary
             ),
             elevation = ButtonDefaults.buttonElevation(
                 defaultElevation = if (glassOn) 0.dp else 4.dp,
@@ -136,7 +139,7 @@ private fun OpenDocumentHero(
             Spacer(Modifier.width(10.dp))
             Text(
                 text = stringResource(if (busy) R.string.home_opening else R.string.action_open),
-                color = if (glassOn) androidx.compose.ui.graphics.Color.White else DocoraColors.OnPrimary,
+                color = if (glassOn) Color.White else DocoraColors.OnPrimary,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold
             )
@@ -153,7 +156,7 @@ private fun SupportedFormats() {
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = docoraGlassCardColor(DocoraColors.SurfaceSoft),
-            border = docoraGlassBorder(androidx.compose.foundation.BorderStroke(0.dp, androidx.compose.ui.graphics.Color.Transparent))
+            border = docoraGlassBorder(BorderStroke(0.dp, Color.Transparent))
         ) {
             Text(
                 text = stringResource(R.string.home_supported_formats),

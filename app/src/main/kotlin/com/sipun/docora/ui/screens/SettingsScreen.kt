@@ -31,7 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DarkMode
@@ -332,7 +332,7 @@ private fun AppearanceScreen(
                 }
 
                 SettingsRow(
-                    icon = Icons.Rounded.AutoAwesome,
+                    icon = Icons.Rounded.BlurOn,
                     title = stringResource(R.string.settings_liquid_glass),
                     subtitle = stringResource(R.string.settings_liquid_glass_subtitle),
                     trailing = {
