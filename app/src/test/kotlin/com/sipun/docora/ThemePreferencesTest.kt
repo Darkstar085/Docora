@@ -21,8 +21,9 @@ class ThemePreferencesTest {
         val state = ThemeState()
         assertEquals(AppTheme.SYSTEM, state.theme)
         assertFalse(state.pureBlack)
-        assertTrue(state.dynamicColor)
-        assertFalse(state.liquidGlass)
+        assertFalse(state.dynamicColor)
+        assertTrue(state.liquidGlass)
+        assertEquals(0xFF0072FFL, state.accentColor)
         assertEquals(DocoraAccentPresets.first(), state.accentColor)
     }
 }

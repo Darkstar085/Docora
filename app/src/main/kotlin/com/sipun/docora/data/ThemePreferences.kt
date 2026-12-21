@@ -13,24 +13,24 @@ enum class AppTheme(@param:StringRes val labelRes: Int) {
 data class ThemeState(
     val theme: AppTheme = AppTheme.SYSTEM,
     val pureBlack: Boolean = false,
-    val dynamicColor: Boolean = true,
-    val accentColor: Long = 0xFF7050B8L,
-    val liquidGlass: Boolean = false
+    val dynamicColor: Boolean = false,
+    val accentColor: Long = DocoraAccentPresets.first(),
+    val liquidGlass: Boolean = true
 )
 
 val DocoraAccentPresets: List<Long> = listOf(
-    0xFF7050B8L,
-    0xFF4F46E5L,
-    0xFF2563EBL,
-    0xFF0284C7L,
-    0xFF0D9488L,
-    0xFF16A34AL,
-    0xFF65A30DL,
-    0xFFD97706L,
-    0xFFEA580CL,
-    0xFFDC2626L,
-    0xFFE11D48L,
-    0xFF9333EAL
+    0xFF0072FFL,
+    0xFF1E7EA0L,
+    0xFF667EEAL,
+    0xFF8E44ADL,
+    0xFF662D91L,
+    0xFFE25454L,
+    0xFFC31432L,
+    0xFFFF5E62L,
+    0xFFFF8A00L,
+    0xFF11998EL,
+    0xFF34D1BFL,
+    0xFF43E97BL
 )
 
 class ThemePreferences(context: Context) {
@@ -40,9 +40,9 @@ class ThemePreferences(context: Context) {
         val themeName = prefs.getString(KEY_THEME, AppTheme.SYSTEM.name) ?: AppTheme.SYSTEM.name
         val theme = runCatching { AppTheme.valueOf(themeName) }.getOrDefault(AppTheme.SYSTEM)
         val pureBlack = prefs.getBoolean(KEY_PURE_BLACK, false)
-        val dynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
+        val dynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, false)
         val accentColor = prefs.getLong(KEY_ACCENT_COLOR, DocoraAccentPresets.first())
-        val liquidGlass = prefs.getBoolean(KEY_LIQUID_GLASS, false)
+        val liquidGlass = prefs.getBoolean(KEY_LIQUID_GLASS, true)
         return ThemeState(
             theme = theme,
             pureBlack = pureBlack,
