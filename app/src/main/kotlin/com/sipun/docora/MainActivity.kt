@@ -151,6 +151,7 @@ import org.json.JSONObject
 class MainActivity : ComponentActivity() {
     private val engine by lazy { DocoraSession() }
     private val repository by lazy { DocoraRepository(applicationContext) }
+    private var pendingViewUri by mutableStateOf<Uri?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -158,6 +159,9 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) {
+            pendingViewUri = extractViewDocumentUri(intent)
+        }
         setContent {
             val themePrefs = remember { ThemePreferences(applicationContext) }
             var themeState by remember { mutableStateOf(themePrefs.load()) }
@@ -176,6 +180,8 @@ class MainActivity : ComponentActivity() {
                         engine = engine,
                         themeState = themeState,
                         isDarkTheme = isDarkTheme,
+                        pendingViewUri = pendingViewUri,
+                        onViewUriConsumed = { pendingViewUri = null },
                         onThemeChange = {
                             themePrefs.setTheme(it)
                             themeState = themeState.copy(theme = it)
@@ -197,6 +203,21 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        extractViewDocumentUri(intent)?.let { pendingViewUri = it }
+    }
+}
+
+internal fun isSupportedDocumentScheme(scheme: String?): Boolean =
+    scheme == "content" || scheme == "file"
+
+internal fun extractViewDocumentUri(intent: Intent?): Uri? {
+    if (intent?.action != Intent.ACTION_VIEW) return null
+    val uri = intent.data ?: return null
+    return if (isSupportedDocumentScheme(uri.scheme)) uri else null
 }
 
 private data class PasswordPromptState(
@@ -222,6 +243,8 @@ private fun DocoraApp(
     engine: DocoraSession,
     themeState: ThemeState,
     isDarkTheme: Boolean,
+    pendingViewUri: Uri?,
+    onViewUriConsumed: () -> Unit,
     onThemeChange: (AppTheme) -> Unit,
     onPureBlackChange: (Boolean) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
@@ -749,6 +772,7 @@ private fun DocoraApp(
 
     fun openUri(uri: Uri) {
         scope.launch {
+            openError = null
             busy = true
             try {
                 withContext(Dispatchers.IO) { repository.tryPersistDocumentPermission(uri) }
@@ -768,6 +792,12 @@ private fun DocoraApp(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) openUri(uri)
+    }
+
+    LaunchedEffect(pendingViewUri) {
+        val uri = pendingViewUri ?: return@LaunchedEffect
+        onViewUriConsumed()
+        openUri(uri)
     }
 
     val addFolderLauncher = rememberLauncherForActivityResult(

@@ -502,6 +502,17 @@ class DocoraRepository(private val context: Context) {
                 if (sizeIdx >= 0 && !cursor.isNull(sizeIdx)) size = cursor.getLong(sizeIdx)
             }
         }
+        if (name == "document" || !name.contains('.')) {
+            val fallbackName = uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
+            if (fallbackName != null && fallbackName.contains('.')) {
+                name = fallbackName
+            } else {
+                val mime = context.contentResolver.getType(uri)
+                val ext = extensionForMimeType(mime)
+                    ?: mime?.let { android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
+                if (!ext.isNullOrBlank()) name = "$name.$ext"
+            }
+        }
         val safeName = name.replace(Regex("[^A-Za-z0-9._ -]"), "_")
         val folder = File(context.filesDir, "documents").apply { mkdirs() }
         val file = File(folder, "${UUID.randomUUID()}-$safeName")
@@ -1302,4 +1313,14 @@ class DocoraRepository(private val context: Context) {
             return null
         }
     }
+}
+
+internal fun extensionForMimeType(mime: String?): String? = when (mime) {
+    "text/markdown", "text/x-markdown" -> "md"
+    "application/vnd.ms-excel.sheet.binary.macroEnabled.12" -> "xlsb"
+    "application/vnd.ms-excel.sheet.macroEnabled.12" -> "xlsm"
+    "application/vnd.oasis.opendocument.text" -> "odt"
+    "application/vnd.oasis.opendocument.spreadsheet" -> "ods"
+    "text/tab-separated-values" -> "tsv"
+    else -> null
 }
