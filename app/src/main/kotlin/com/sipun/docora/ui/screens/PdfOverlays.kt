@@ -82,6 +82,8 @@ import androidx.compose.ui.unit.dp
 import com.sipun.docora.model.PdfBookmarkItem
 import com.sipun.docora.model.PdfCommentItem
 import com.sipun.docora.ui.theme.DocoraColors
+import com.sipun.docora.ui.theme.DocoraGlassBottomSheetOverlay
+import com.sipun.docora.ui.theme.LocalLiquidGlassEnabled
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
@@ -135,7 +137,7 @@ fun PdfMoreToolsBottomSheet(
     }
 
     if (activeDialog == null) {
-        ModalBottomSheet(
+        DocoraGlassBottomSheetOverlay(
             onDismissRequest = onDismiss,
             containerColor = DocoraColors.Surface
         ) {
@@ -150,7 +152,7 @@ fun PdfMoreToolsBottomSheet(
                     Text(
                         "PDF Tools",
                         style = MaterialTheme.typography.titleLarge,
-                        color = DocoraColors.TextPrimary,
+                        color = if (LocalLiquidGlassEnabled.current) Color.White else DocoraColors.TextPrimary,
                         modifier = Modifier.padding(bottom = 6.dp)
                     )
                 }
@@ -335,7 +337,7 @@ private fun ToolSectionHeader(title: String) {
     Text(
         text = title,
         style = MaterialTheme.typography.labelMedium,
-        color = DocoraColors.Primary,
+        color = if (LocalLiquidGlassEnabled.current) Color.White else DocoraColors.Primary,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(top = 10.dp, bottom = 2.dp)
     )
@@ -347,10 +349,12 @@ private fun ToolSheetRow(
     label: String,
     onClick: () -> Unit
 ) {
+    val glassOn = LocalLiquidGlassEnabled.current
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(14.dp),
-        color = DocoraColors.SurfaceTinted,
+        color = if (glassOn) Color.White.copy(alpha = 0.11f) else DocoraColors.SurfaceTinted,
+        border = if (glassOn) BorderStroke(0.85.dp, Color.White.copy(alpha = 0.18f)) else null,
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 2.dp)
@@ -364,14 +368,14 @@ private fun ToolSheetRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = DocoraColors.Primary,
+                tint = if (glassOn) Color.White else DocoraColors.Primary,
                 modifier = Modifier.size(20.dp)
             )
             Spacer(Modifier.width(12.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyLarge,
-                color = DocoraColors.TextPrimary
+                color = if (glassOn) Color.White else DocoraColors.TextPrimary
             )
         }
     }
@@ -384,18 +388,33 @@ private fun SelectableOptionRow(
     textColor: Color? = null,
     onClick: () -> Unit
 ) {
+    val glassOn = LocalLiquidGlassEnabled.current
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(14.dp),
-        color = if (selected) DocoraColors.PrimaryContainer else DocoraColors.SurfaceTinted,
-        border = if (selected) BorderStroke(1.dp, DocoraColors.Primary) else null,
+        color = when {
+            glassOn && selected -> DocoraColors.Primary
+            glassOn -> Color.White.copy(alpha = 0.11f)
+            selected -> DocoraColors.PrimaryContainer
+            else -> DocoraColors.SurfaceTinted
+        },
+        border = when {
+            glassOn && selected -> null
+            glassOn -> BorderStroke(0.85.dp, Color.White.copy(alpha = 0.18f))
+            selected -> BorderStroke(1.dp, DocoraColors.Primary)
+            else -> null
+        },
         modifier = Modifier.fillMaxWidth()
     ) {
         Text(
             text = label,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = textColor ?: if (selected) DocoraColors.PrimaryPressed else DocoraColors.TextPrimary
+            color = textColor ?: when {
+                glassOn -> Color.White
+                selected -> DocoraColors.PrimaryPressed
+                else -> DocoraColors.TextPrimary
+            }
         )
     }
 }

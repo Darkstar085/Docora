@@ -22,6 +22,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -138,6 +140,9 @@ import com.sipun.docora.ui.screens.parseWordSelectionState
 import com.sipun.docora.ui.screens.parseWordWordCount
 import com.sipun.docora.ui.theme.DocoraColors
 import com.sipun.docora.ui.theme.DocoraTheme
+import com.sipun.docora.ui.theme.LocalGlassBackdrop
+import com.sipun.docora.ui.theme.docoraGlassBackdrop
+import io.github.itshedimisawi.vitro.rememberGlassBackdrop
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
@@ -197,6 +202,10 @@ class MainActivity : ComponentActivity() {
                         onAccentColorChange = {
                             themePrefs.setAccentColor(it)
                             themeState = themeState.copy(accentColor = it)
+                        },
+                        onLiquidGlassChange = {
+                            themePrefs.setLiquidGlass(it)
+                            themeState = themeState.copy(liquidGlass = it)
                         }
                     )
                 }
@@ -248,7 +257,8 @@ private fun DocoraApp(
     onThemeChange: (AppTheme) -> Unit,
     onPureBlackChange: (Boolean) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
-    onAccentColorChange: (Long) -> Unit
+    onAccentColorChange: (Long) -> Unit,
+    onLiquidGlassChange: (Boolean) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     var selectedTab by rememberSaveable { mutableStateOf(DocTab.HOME) }
@@ -532,7 +542,7 @@ private fun DocoraApp(
         val window = (view.context as? Activity)?.window
         if (window != null) {
             val controller = WindowCompat.getInsetsController(window, view)
-            val useLightBars = !isDarkTheme && !isDarkViewer
+            val useLightBars = if (document != null) !isDarkViewer else !isDarkTheme
             controller.isAppearanceLightStatusBars = useLightBars
             controller.isAppearanceLightNavigationBars = useLightBars
         }
@@ -2386,6 +2396,7 @@ private fun DocoraApp(
             onPureBlackChange = onPureBlackChange,
             onDynamicColorChange = onDynamicColorChange,
             onAccentColorChange = onAccentColorChange,
+            onLiquidGlassChange = onLiquidGlassChange,
             onRequestStoragePermission = { requestStoragePermission() },
             onOpenInstallPermissionSettings = {
                 installPermissionLauncher.launch(updater.installPermissionIntent())
@@ -2395,8 +2406,15 @@ private fun DocoraApp(
         )
     } else {
         val navBottomInset = PaddingValues(bottom = 92.dp)
+        val glassBackdrop = rememberGlassBackdrop()
         Box(modifier = Modifier.fillMaxSize()) {
-            when (selectedTab) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .docoraGlassBackdrop(glassBackdrop, enabled = themeState.liquidGlass)
+                    .background(DocoraColors.Background)
+            ) {
+                when (selectedTab) {
                 DocTab.HOME -> HomeScreen(
                     busy = busy,
                     bottomInset = navBottomInset,
@@ -2476,13 +2494,16 @@ private fun DocoraApp(
                     onSettingsClick = { showSettings = true },
                     modifier = Modifier.navigationBarsPadding()
                 )
+                }
             }
 
-            FloatingPillNavigation(
-                selectedTab = selectedTab,
-                onSelectTab = { selectedTab = it },
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
+            CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
+                FloatingPillNavigation(
+                    selectedTab = selectedTab,
+                    onSelectTab = { selectedTab = it },
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                )
+            }
         }
     }
 

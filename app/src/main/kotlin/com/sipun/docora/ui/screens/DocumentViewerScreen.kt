@@ -80,6 +80,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -135,6 +136,15 @@ import com.sipun.docora.model.PdfParagraph
 import com.sipun.docora.model.PdfSearchMatch
 import com.sipun.docora.model.PdfToolMode
 import com.sipun.docora.ui.theme.DocoraColors
+import com.sipun.docora.ui.theme.DocoraViewerPillTint
+import com.sipun.docora.ui.theme.LocalGlassBackdrop
+import com.sipun.docora.ui.theme.LocalLiquidGlassEnabled
+import com.sipun.docora.ui.theme.docoraGlassBackdrop
+import com.sipun.docora.ui.theme.docoraGlassSurface
+import com.sipun.docora.ui.theme.docoraOverlayGlassColor
+import com.sipun.docora.ui.theme.docoraViewerGlassBorder
+import com.sipun.docora.ui.theme.docoraViewerGlassColor
+import io.github.itshedimisawi.vitro.rememberGlassBackdrop
 import java.util.Locale
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -391,10 +401,13 @@ fun DocumentViewerScreen(
             ?: "Sheet1"
     }
 
+    val viewerBackdrop = rememberGlassBackdrop()
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     if (document.format == "spreadsheet") {
         Column(
             modifier = modifier
                 .fillMaxSize()
+                .docoraGlassBackdrop(viewerBackdrop, enabled = liquidGlassEnabled)
                 .background(SheetBg)
                 .statusBarsPadding()
                 .navigationBarsPadding()
@@ -502,8 +515,8 @@ fun DocumentViewerScreen(
                 if (status.isNotBlank() && !status.startsWith("Opened ")) {
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = ViewerSurface,
-                        border = BorderStroke(1.dp, ViewerBorder),
+                        color = docoraViewerGlassColor(ViewerSurface),
+                        border = docoraViewerGlassBorder(ViewerBorder),
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(bottom = 8.dp, start = 16.dp, end = 16.dp)
@@ -595,6 +608,12 @@ fun DocumentViewerScreen(
                 .fillMaxSize()
                 .background(pageBg)
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .docoraGlassBackdrop(viewerBackdrop, enabled = liquidGlassEnabled)
+                    .background(pageBg)
+            ) {
             when (document.format) {
                 "pdf", "word" -> {
                     val isWord = document.format == "word"
@@ -685,7 +704,9 @@ fun DocumentViewerScreen(
                     )
                 }
             }
+            }
 
+            CompositionLocalProvider(LocalGlassBackdrop provides viewerBackdrop) {
             AnimatedVisibility(
                 visible = chromeVisible || pdfToolMode != PdfToolMode.NONE || (document.format == "word" && (wordEditMode || wordShowFindReplace)),
                 enter = fadeIn(),
@@ -863,8 +884,8 @@ fun DocumentViewerScreen(
                     if (status.isNotBlank() && !status.startsWith("Opened ")) {
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = ViewerSurface,
-                            border = BorderStroke(1.dp, ViewerBorder)
+                            color = docoraViewerGlassColor(ViewerSurface),
+                            border = docoraViewerGlassBorder(ViewerBorder)
                         ) {
                             Text(
                                 text = status,
@@ -990,6 +1011,7 @@ fun DocumentViewerScreen(
                     }
                 }
             }
+            }
         }
     }
 
@@ -1065,6 +1087,7 @@ fun DocumentViewerScreen(
     }
 
     if (showMoreSheet && document.format == "pdf") {
+        CompositionLocalProvider(LocalGlassBackdrop provides viewerBackdrop) {
         PdfMoreToolsBottomSheet(
             currentPageOneBased = currentVisiblePage + 1,
             pageCount = document.pages,
@@ -1101,6 +1124,7 @@ fun DocumentViewerScreen(
             onExportPdfToOffice = onExportPdfToOffice,
             onExtractCurrentPage = onExtractPdfPage
         )
+        }
     }
 
     pdfBookmarks?.let { items ->
@@ -1151,6 +1175,7 @@ fun DocumentViewerScreen(
     }
 
     wordToolsSection?.let { initialSection ->
+        CompositionLocalProvider(LocalGlassBackdrop provides viewerBackdrop) {
         WordToolsBottomSheet(
             formatState = wordFormatState,
             pageSetup = wordPageSetup,
@@ -1260,6 +1285,7 @@ fun DocumentViewerScreen(
             onShare = onShare,
             onRefresh = onRefresh
         )
+        }
     }
 
     wordComments?.let { comments ->
@@ -1289,6 +1315,7 @@ fun DocumentViewerScreen(
     }
 
     excelToolsSection?.let { section ->
+        CompositionLocalProvider(LocalGlassBackdrop provides viewerBackdrop) {
         SpreadsheetToolsBottomSheet(
             initialSection = section,
             cellRef = excelSelection.nameBox.ifBlank { excelCellRef(excelSelection.activeRow, excelSelection.activeCol) },
@@ -1310,6 +1337,7 @@ fun DocumentViewerScreen(
             onOpenFunctionPicker = { excelShowFunctionPicker = true },
             onOpenFindReplace = { excelShowFindReplace = true }
         )
+        }
     }
 
     excelFilterDialog?.let { (colLabel, colIdx, values) ->
@@ -1345,6 +1373,7 @@ fun DocumentViewerScreen(
     }
 
     if (pptxShowToolsSheet && document.format == "presentation") {
+        CompositionLocalProvider(LocalGlassBackdrop provides viewerBackdrop) {
         PresentationToolsBottomSheet(
             slides = richSlides,
             currentSlideIndex = currentVisiblePage,
@@ -1361,6 +1390,7 @@ fun DocumentViewerScreen(
             onShare = onShare,
             onRefresh = onRefresh
         )
+        }
     }
 
     if (pptxFullscreen && document.format == "presentation") {
@@ -1599,30 +1629,45 @@ private fun ArtefactTopPillBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Surface(
-            onClick = onBack,
-            shape = CircleShape,
-            color = ViewerSurface,
-            border = BorderStroke(1.dp, ViewerBorder),
+        Box(
             modifier = Modifier
                 .size(48.dp)
-                .semantics { contentDescription = "Back" }
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Back",
-                    tint = Color.White,
-                    modifier = Modifier.size(22.dp)
+                .docoraGlassSurface(
+                    shape = CircleShape,
+                    tint = DocoraViewerPillTint,
+                    interactive = true,
+                    clear = false,
+                    dimmed = 0f,
+                    forceDark = true,
+                    blurRadius = 12.dp,
+                    fallbackBackground = ViewerSurface,
+                    fallbackBorder = BorderStroke(1.dp, ViewerBorder)
                 )
-            }
+                .clickable(onClick = onBack)
+                .semantics { contentDescription = "Back" },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = "Back",
+                tint = Color.White,
+                modifier = Modifier.size(22.dp)
+            )
         }
 
-        Surface(
-            modifier = Modifier.weight(1f),
-            shape = RoundedCornerShape(28.dp),
-            color = ViewerSurface,
-            border = BorderStroke(1.dp, ViewerBorder),
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .docoraGlassSurface(
+                    shape = RoundedCornerShape(28.dp),
+                    tint = DocoraViewerPillTint,
+                    clear = false,
+                    dimmed = 0f,
+                    forceDark = true,
+                    blurRadius = 12.dp,
+                    fallbackBackground = ViewerSurface,
+                    fallbackBorder = BorderStroke(1.dp, ViewerBorder)
+                )
         ) {
             Row(
                 modifier = Modifier
@@ -1663,10 +1708,17 @@ private fun ArtefactTopPillBar(
             }
         }
 
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = ViewerSurface,
-            border = BorderStroke(1.dp, ViewerBorder),
+        Box(
+            modifier = Modifier.docoraGlassSurface(
+                shape = RoundedCornerShape(28.dp),
+                tint = DocoraViewerPillTint,
+                clear = false,
+                dimmed = 0f,
+                forceDark = true,
+                blurRadius = 12.dp,
+                fallbackBackground = ViewerSurface,
+                fallbackBorder = BorderStroke(1.dp, ViewerBorder)
+            )
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
@@ -1698,7 +1750,7 @@ private fun ArtefactTopPillBar(
                     DropdownMenu(
                         expanded = moreExpanded,
                         onDismissRequest = { moreExpanded = false },
-                        containerColor = DocoraColors.Surface
+                        containerColor = docoraOverlayGlassColor(DocoraColors.Surface)
                     ) {
                         DropdownMenuItem(
                             text = { Text("Save copy", color = DocoraColors.TextPrimary) },
@@ -1732,11 +1784,19 @@ private fun ViewerSearchTopBar(
     onNextMatch: () -> Unit,
     onClose: () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = ViewerSurface,
-        border = BorderStroke(1.dp, ViewerBorder),
-        modifier = Modifier.fillMaxWidth()
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .docoraGlassSurface(
+                shape = RoundedCornerShape(28.dp),
+                tint = DocoraViewerPillTint,
+                clear = false,
+                dimmed = 0f,
+                forceDark = true,
+                blurRadius = 12.dp,
+                fallbackBackground = ViewerSurface,
+                fallbackBorder = BorderStroke(1.dp, ViewerBorder)
+            )
     ) {
         Row(
             modifier = Modifier
@@ -1815,7 +1875,7 @@ private fun PdfActiveToolTopBar(
             onClick = onDone,
             shape = RoundedCornerShape(24.dp),
             color = DocoraColors.Primary,
-            border = BorderStroke(1.dp, ViewerBorder),
+            border = if (LocalLiquidGlassEnabled.current) null else BorderStroke(1.dp, ViewerBorder),
             modifier = Modifier.height(44.dp)
         ) {
             Row(
@@ -1827,22 +1887,36 @@ private fun PdfActiveToolTopBar(
                 Text("Done", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-        Surface(
+        Box(
             modifier = Modifier
                 .weight(1f)
-                .height(44.dp),
-            shape = RoundedCornerShape(24.dp),
-            color = ViewerSurface,
-            border = BorderStroke(1.dp, ViewerBorder)
+                .height(44.dp)
+                .docoraGlassSurface(
+                    shape = RoundedCornerShape(24.dp),
+                    tint = DocoraViewerPillTint,
+                    clear = false,
+                    dimmed = 0f,
+                    forceDark = true,
+                    blurRadius = 12.dp,
+                    fallbackBackground = ViewerSurface,
+                    fallbackBorder = BorderStroke(1.dp, ViewerBorder)
+                )
         ) {
-            Box(contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(toolTitle, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = ViewerSurface,
-            border = BorderStroke(1.dp, ViewerBorder)
+        Box(
+            modifier = Modifier.docoraGlassSurface(
+                shape = RoundedCornerShape(24.dp),
+                tint = DocoraViewerPillTint,
+                clear = false,
+                dimmed = 0f,
+                forceDark = true,
+                blurRadius = 12.dp,
+                fallbackBackground = ViewerSurface,
+                fallbackBorder = BorderStroke(1.dp, ViewerBorder)
+            )
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onUndo, modifier = Modifier.size(44.dp)) {
@@ -1872,11 +1946,19 @@ private fun PdfActiveToolSubBar(
     onUndoInk: () -> Unit,
     onClearInk: () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(26.dp),
-        color = ViewerSurface,
-        border = BorderStroke(1.dp, ViewerBorder),
-        modifier = Modifier.fillMaxWidth()
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .docoraGlassSurface(
+                shape = RoundedCornerShape(26.dp),
+                tint = DocoraViewerPillTint,
+                clear = false,
+                dimmed = 0f,
+                forceDark = true,
+                blurRadius = 12.dp,
+                fallbackBackground = ViewerSurface,
+                fallbackBorder = BorderStroke(1.dp, ViewerBorder)
+            )
     ) {
         when (mode) {
             PdfToolMode.EDIT_TEXT -> {
@@ -2067,11 +2149,19 @@ private fun PdfBottomDock(
     onDraw: () -> Unit,
     onMore: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(30.dp),
-        color = ViewerSurface,
-        border = BorderStroke(1.dp, ViewerBorder),
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .docoraGlassSurface(
+                shape = RoundedCornerShape(30.dp),
+                tint = DocoraViewerPillTint,
+                clear = false,
+                dimmed = 0f,
+                forceDark = true,
+                blurRadius = 12.dp,
+                fallbackBackground = ViewerSurface,
+                fallbackBorder = BorderStroke(1.dp, ViewerBorder)
+            )
     ) {
         Row(
             modifier = Modifier
@@ -2098,8 +2188,8 @@ private fun PageThumbnailStrip(
 ) {
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = ViewerSurface,
-        border = BorderStroke(1.dp, ViewerBorder)
+        color = docoraViewerGlassColor(ViewerSurface),
+        border = docoraViewerGlassBorder(ViewerBorder)
     ) {
         LazyRow(
             modifier = Modifier

@@ -22,6 +22,7 @@ class ThemePreferencesTest {
         assertEquals(AppTheme.SYSTEM, state.theme)
         assertFalse(state.pureBlack)
         assertTrue(state.dynamicColor)
+        assertFalse(state.liquidGlass)
         assertEquals(DocoraAccentPresets.first(), state.accentColor)
     }
 }

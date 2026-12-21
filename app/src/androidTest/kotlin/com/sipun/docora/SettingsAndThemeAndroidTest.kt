@@ -57,6 +57,7 @@ class SettingsAndThemeAndroidTest {
                     onPureBlackChange = { state = state.copy(pureBlack = it) },
                     onDynamicColorChange = { state = state.copy(dynamicColor = it) },
                     onAccentColorChange = { state = state.copy(accentColor = it) },
+                    onLiquidGlassChange = { state = state.copy(liquidGlass = it) },
                     onRequestStoragePermission = {},
                     onOpenInstallPermissionSettings = {},
                     onCheckForUpdates = {},
@@ -85,6 +86,11 @@ class SettingsAndThemeAndroidTest {
         composeRule.waitForIdle()
         assertTrue(state.dynamicColor)
         composeRule.onNodeWithText("Accent color").assertDoesNotExist()
+
+        composeRule.onNodeWithText("Liquid Glass").assertIsDisplayed()
+        composeRule.onAllNodes(isToggleable())[2].performClick()
+        composeRule.waitForIdle()
+        assertTrue(state.liquidGlass)
     }
 
     @Test
@@ -104,6 +110,7 @@ class SettingsAndThemeAndroidTest {
                     onPureBlackChange = {},
                     onDynamicColorChange = {},
                     onAccentColorChange = {},
+                    onLiquidGlassChange = {},
                     onRequestStoragePermission = { storageClicked = true },
                     onOpenInstallPermissionSettings = { installClicked = true },
                     onCheckForUpdates = {},
@@ -144,6 +151,7 @@ class SettingsAndThemeAndroidTest {
                     onPureBlackChange = {},
                     onDynamicColorChange = {},
                     onAccentColorChange = {},
+                    onLiquidGlassChange = {},
                     onRequestStoragePermission = {},
                     onOpenInstallPermissionSettings = {},
                     onCheckForUpdates = {
@@ -173,17 +181,20 @@ class SettingsAndThemeAndroidTest {
             prefs.setPureBlack(true)
             prefs.setDynamicColor(false)
             prefs.setAccentColor(accent)
+            prefs.setLiquidGlass(true)
 
             val loaded = prefs.load()
             assertEquals(AppTheme.DARK, loaded.theme)
             assertTrue(loaded.pureBlack)
             assertEquals(false, loaded.dynamicColor)
             assertEquals(accent, loaded.accentColor)
+            assertTrue(loaded.liquidGlass)
         } finally {
             prefs.setTheme(original.theme)
             prefs.setPureBlack(original.pureBlack)
             prefs.setDynamicColor(original.dynamicColor)
             prefs.setAccentColor(original.accentColor)
+            prefs.setLiquidGlass(original.liquidGlass)
         }
     }
 }

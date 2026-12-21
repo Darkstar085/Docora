@@ -68,6 +68,8 @@ import com.sipun.docora.R
 import com.sipun.docora.model.DocCategory
 import com.sipun.docora.model.DocTab
 import com.sipun.docora.ui.theme.DocoraColors
+import com.sipun.docora.ui.theme.LocalLiquidGlassEnabled
+import com.sipun.docora.ui.theme.docoraGlassSurface
 
 object DocoraIcons {
     val Home: ImageVector = Icons.Rounded.Home
@@ -112,10 +114,22 @@ fun DocoraTopBar(
             )
         }
         val settingsLabel = stringResource(R.string.settings_title)
+        val glassEnabled = LocalLiquidGlassEnabled.current
         IconButton(
             onClick = onSettingsClick,
             modifier = Modifier
                 .size(48.dp)
+                .let { mod ->
+                    if (glassEnabled) {
+                        mod.docoraGlassSurface(
+                            shape = CircleShape,
+                            interactive = true,
+                            useBackdrop = false
+                        )
+                    } else {
+                        mod
+                    }
+                }
                 .semantics { contentDescription = settingsLabel }
         ) {
             Icon(
@@ -134,6 +148,8 @@ fun FloatingPillNavigation(
     onSelectTab: (DocTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val glassEnabled = LocalLiquidGlassEnabled.current
+    val pillShape = RoundedCornerShape(34.dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -141,18 +157,32 @@ fun FloatingPillNavigation(
             .padding(horizontal = 20.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Surface(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(
-                    elevation = 14.dp,
-                    shape = RoundedCornerShape(34.dp),
-                    ambientColor = DocoraColors.Primary.copy(alpha = 0.14f),
-                    spotColor = DocoraColors.Primary.copy(alpha = 0.18f)
-                ),
-            shape = RoundedCornerShape(34.dp),
-            color = DocoraColors.Surface,
-            border = BorderStroke(1.dp, DocoraColors.Outline.copy(alpha = 0.7f))
+                .let { mod ->
+                    if (glassEnabled) {
+                        mod.docoraGlassSurface(
+                            shape = pillShape,
+                            interactive = true,
+                            useBackdrop = true
+                        )
+                    } else {
+                        mod
+                            .shadow(
+                                elevation = 14.dp,
+                                shape = pillShape,
+                                ambientColor = DocoraColors.Primary.copy(alpha = 0.14f),
+                                spotColor = DocoraColors.Primary.copy(alpha = 0.18f)
+                            )
+                            .docoraGlassSurface(
+                                shape = pillShape,
+                                useBackdrop = false,
+                                fallbackBackground = DocoraColors.Surface,
+                                fallbackBorder = BorderStroke(1.dp, DocoraColors.Outline.copy(alpha = 0.7f))
+                            )
+                    }
+                }
         ) {
             Row(
                 modifier = Modifier
@@ -175,8 +205,11 @@ fun FloatingPillNavigation(
                             .height(58.dp)
                             .clip(RoundedCornerShape(29.dp))
                             .background(
-                                if (selected) DocoraColors.PrimaryContainer
-                                else Color.Transparent
+                                when {
+                                    selected && glassEnabled -> DocoraColors.Primary.copy(alpha = 0.13f)
+                                    selected -> DocoraColors.PrimaryContainer
+                                    else -> Color.Transparent
+                                }
                             )
                             .clickable(
                                 interactionSource = interaction,

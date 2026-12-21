@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DarkMode
@@ -85,6 +86,8 @@ import com.sipun.docora.data.DocoraAccentPresets
 import com.sipun.docora.data.ThemeState
 import com.sipun.docora.ui.components.DocoraIcons
 import com.sipun.docora.ui.theme.DocoraColors
+import com.sipun.docora.ui.theme.docoraGlassBorder
+import com.sipun.docora.ui.theme.docoraGlassCardColor
 
 private const val DOCORA_REPOSITORY = "https://github.com/Darkstar085/Docora"
 
@@ -106,6 +109,7 @@ fun SettingsScreen(
     onPureBlackChange: (Boolean) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onAccentColorChange: (Long) -> Unit,
+    onLiquidGlassChange: (Boolean) -> Unit,
     onRequestStoragePermission: () -> Unit,
     onOpenInstallPermissionSettings: () -> Unit,
     onCheckForUpdates: () -> Unit,
@@ -126,6 +130,7 @@ fun SettingsScreen(
                 onPureBlackChange = onPureBlackChange,
                 onDynamicColorChange = onDynamicColorChange,
                 onAccentColorChange = onAccentColorChange,
+                onLiquidGlassChange = onLiquidGlassChange,
                 onBack = { subPage = SettingsSubPage.MAIN },
                 modifier = modifier
             )
@@ -207,6 +212,7 @@ private fun AppearanceScreen(
     onPureBlackChange: (Boolean) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onAccentColorChange: (Long) -> Unit,
+    onLiquidGlassChange: (Boolean) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -324,6 +330,20 @@ private fun AppearanceScreen(
                         onClick = { onDynamicColorChange(!themeState.dynamicColor) }
                     )
                 }
+
+                SettingsRow(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = stringResource(R.string.settings_liquid_glass),
+                    subtitle = stringResource(R.string.settings_liquid_glass_subtitle),
+                    trailing = {
+                        Switch(
+                            checked = themeState.liquidGlass,
+                            onCheckedChange = onLiquidGlassChange,
+                            colors = switchColors
+                        )
+                    },
+                    onClick = { onLiquidGlassChange(!themeState.liquidGlass) }
+                )
 
                 AnimatedVisibility(
                     visible = !themeState.dynamicColor || Build.VERSION.SDK_INT < Build.VERSION_CODES.S
@@ -758,8 +778,8 @@ private fun SettingsGroupedCard(content: @Composable ColumnScope.() -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        color = DocoraColors.Surface,
-        border = BorderStroke(1.dp, DocoraColors.Outline)
+        color = docoraGlassCardColor(DocoraColors.Surface),
+        border = docoraGlassBorder(BorderStroke(1.dp, DocoraColors.Outline))
     ) {
         Column(
             modifier = Modifier.padding(vertical = 4.dp),

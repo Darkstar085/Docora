@@ -140,7 +140,7 @@
     <!-- Settings Screen -->
     <string name="settings_subtitle">Make Docora feel at home.</string>
     <string name="settings_appearance">Appearance</string>
-    <string name="settings_appearance_subtitle">Theme, dynamic color, and accents</string>
+    <string name="settings_appearance_subtitle">Theme, Liquid Glass, and accents</string>
     <string name="settings_permissions">Permissions</string>
     <string name="settings_permissions_subtitle">Storage access and app updates</string>
     <string name="settings_about">About</string>
@@ -150,6 +150,8 @@
     <string name="settings_pure_black_subtitle">Use true #000000 OLED dark surfaces</string>
     <string name="settings_dynamic_color">Dynamic color</string>
     <string name="settings_dynamic_color_subtitle">Adapt app colors to your wallpaper</string>
+    <string name="settings_liquid_glass">Liquid Glass</string>
+    <string name="settings_liquid_glass_subtitle">Translucent glass bars, pills, and cards</string>
     <string name="settings_accent_color">Accent color</string>
     <string name="settings_selected_accent">Selected accent</string>
     <string name="settings_perm_storage_title">All-files storage</string>

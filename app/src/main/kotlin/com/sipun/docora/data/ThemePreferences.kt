@@ -14,7 +14,8 @@ data class ThemeState(
     val theme: AppTheme = AppTheme.SYSTEM,
     val pureBlack: Boolean = false,
     val dynamicColor: Boolean = true,
-    val accentColor: Long = 0xFF7050B8L
+    val accentColor: Long = 0xFF7050B8L,
+    val liquidGlass: Boolean = false
 )
 
 val DocoraAccentPresets: List<Long> = listOf(
@@ -41,11 +42,13 @@ class ThemePreferences(context: Context) {
         val pureBlack = prefs.getBoolean(KEY_PURE_BLACK, false)
         val dynamicColor = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
         val accentColor = prefs.getLong(KEY_ACCENT_COLOR, DocoraAccentPresets.first())
+        val liquidGlass = prefs.getBoolean(KEY_LIQUID_GLASS, false)
         return ThemeState(
             theme = theme,
             pureBlack = pureBlack,
             dynamicColor = dynamicColor,
-            accentColor = accentColor
+            accentColor = accentColor,
+            liquidGlass = liquidGlass
         )
     }
 
@@ -65,10 +68,15 @@ class ThemePreferences(context: Context) {
         prefs.edit().putLong(KEY_ACCENT_COLOR, colorArgb).apply()
     }
 
+    fun setLiquidGlass(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_LIQUID_GLASS, enabled).apply()
+    }
+
     private companion object {
         const val KEY_THEME = "theme"
         const val KEY_PURE_BLACK = "pure_black"
         const val KEY_DYNAMIC_COLOR = "dynamic_color"
         const val KEY_ACCENT_COLOR = "accent_color"
+        const val KEY_LIQUID_GLASS = "liquid_glass"
     }
 }

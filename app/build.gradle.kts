@@ -165,6 +165,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.lottie.compose)
+    implementation(libs.vitro)
     implementation(libs.jna) {
         artifact {
             type = "aar"

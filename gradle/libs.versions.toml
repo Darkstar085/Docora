@@ -9,6 +9,7 @@ lifecycle = "2.9.4"
 coroutines = "1.10.2"
 jna = "5.19.1"
 lottie = "6.7.1"
+vitro = "0.1.0"
 junit = "4.13.2"
 testExtJunit = "1.3.0"
 espressoCore = "3.7.0"
@@ -26,6 +27,7 @@ androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lif
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 jna = { group = "net.java.dev.jna", name = "jna", version.ref = "jna" }
 lottie-compose = { group = "com.airbnb.android", name = "lottie-compose", version.ref = "lottie" }
+vitro = { module = "io.github.itshedimisawi:vitro", version.ref = "vitro" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-test-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "testExtJunit" }
 androidx-test-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }

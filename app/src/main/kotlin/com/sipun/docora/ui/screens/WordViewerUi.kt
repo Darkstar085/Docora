@@ -141,6 +141,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.sipun.docora.ui.theme.DocoraColors
+import com.sipun.docora.ui.theme.DocoraGlassBottomSheetOverlay
+import com.sipun.docora.ui.theme.DocoraViewerPillTint
+import com.sipun.docora.ui.theme.LocalLiquidGlassEnabled
+import com.sipun.docora.ui.theme.docoraGlassSurface
+import com.sipun.docora.ui.theme.docoraGlassSwitchColors
+import com.sipun.docora.ui.theme.docoraOverlayGlassColor
+import com.sipun.docora.ui.theme.docoraSheetHeaderColor
+import com.sipun.docora.ui.theme.docoraSheetRowBorder
+import com.sipun.docora.ui.theme.docoraSheetRowColor
+import com.sipun.docora.ui.theme.docoraSheetSecondaryTextColor
+import com.sipun.docora.ui.theme.docoraSheetTextColor
+import com.sipun.docora.ui.theme.docoraViewerGlassBorder
+import com.sipun.docora.ui.theme.docoraViewerGlassColor
 import java.util.Locale
 import kotlin.math.hypot
 
@@ -1172,7 +1185,7 @@ fun WordActiveTopBar(
             onClick = onDone,
             shape = RoundedCornerShape(24.dp),
             color = DocoraColors.Primary,
-            border = BorderStroke(1.dp, WordViewerBorder),
+            border = if (LocalLiquidGlassEnabled.current) null else BorderStroke(1.dp, WordViewerBorder),
             modifier = Modifier.height(44.dp)
         ) {
             Row(
@@ -1184,13 +1197,20 @@ fun WordActiveTopBar(
                 Text("Done", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-        Surface(
+        Box(
             modifier = Modifier
                 .weight(1f)
-                .height(44.dp),
-            shape = RoundedCornerShape(24.dp),
-            color = WordViewerSurface,
-            border = BorderStroke(1.dp, WordViewerBorder)
+                .height(44.dp)
+                .docoraGlassSurface(
+                    shape = RoundedCornerShape(24.dp),
+                    tint = DocoraViewerPillTint,
+                    clear = false,
+                    dimmed = 0f,
+                    forceDark = true,
+                    blurRadius = 12.dp,
+                    fallbackBackground = WordViewerSurface,
+                    fallbackBorder = BorderStroke(1.dp, WordViewerBorder)
+                )
         ) {
             Row(
                 modifier = Modifier
@@ -1225,10 +1245,17 @@ fun WordActiveTopBar(
                 }
             }
         }
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = WordViewerSurface,
-            border = BorderStroke(1.dp, WordViewerBorder)
+        Box(
+            modifier = Modifier.docoraGlassSurface(
+                shape = RoundedCornerShape(24.dp),
+                tint = DocoraViewerPillTint,
+                clear = false,
+                dimmed = 0f,
+                forceDark = true,
+                blurRadius = 12.dp,
+                fallbackBackground = WordViewerSurface,
+                fallbackBorder = BorderStroke(1.dp, WordViewerBorder)
+            )
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onUndo, enabled = canUndo, modifier = Modifier.size(44.dp)) {
@@ -1275,11 +1302,19 @@ fun WordQuickFormatBar(
     onShowKeyboard: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = WordViewerSurface,
-        border = BorderStroke(1.dp, WordViewerBorder)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .docoraGlassSurface(
+                shape = RoundedCornerShape(24.dp),
+                tint = DocoraViewerPillTint,
+                clear = false,
+                dimmed = 0f,
+                forceDark = true,
+                blurRadius = 12.dp,
+                fallbackBackground = WordViewerSurface,
+                fallbackBorder = BorderStroke(1.dp, WordViewerBorder)
+            )
     ) {
         Row(
             modifier = Modifier
@@ -1383,11 +1418,19 @@ fun WordBottomDock(
     onMore: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(30.dp),
-        color = WordViewerSurface,
-        border = BorderStroke(1.dp, WordViewerBorder)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .docoraGlassSurface(
+                shape = RoundedCornerShape(30.dp),
+                tint = DocoraViewerPillTint,
+                clear = false,
+                dimmed = 0f,
+                forceDark = true,
+                blurRadius = 12.dp,
+                fallbackBackground = WordViewerSurface,
+                fallbackBorder = BorderStroke(1.dp, WordViewerBorder)
+            )
     ) {
         Row(
             modifier = Modifier
@@ -1508,11 +1551,19 @@ fun WordFindReplaceBar(
         unfocusedPlaceholderColor = WordViewerMutedText
     )
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = WordViewerSurface,
-        border = BorderStroke(1.dp, WordViewerBorder)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .docoraGlassSurface(
+                shape = RoundedCornerShape(22.dp),
+                tint = DocoraViewerPillTint,
+                clear = false,
+                dimmed = 0f,
+                forceDark = true,
+                blurRadius = 12.dp,
+                fallbackBackground = WordViewerSurface,
+                fallbackBorder = BorderStroke(1.dp, WordViewerBorder)
+            )
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -1726,7 +1777,8 @@ fun WordToolsBottomSheet(
     val showReview = activeSection == WordToolsSection.ALL || activeSection == WordToolsSection.REVIEW
     val showFile = activeSection == WordToolsSection.ALL || activeSection == WordToolsSection.FILE
 
-    ModalBottomSheet(
+    val glassOn = LocalLiquidGlassEnabled.current
+    DocoraGlassBottomSheetOverlay(
         onDismissRequest = onDismiss,
         containerColor = DocoraColors.Surface
     ) {
@@ -1741,7 +1793,7 @@ fun WordToolsBottomSheet(
                 Text(
                     text = "Word Tools",
                     style = MaterialTheme.typography.titleLarge,
-                    color = DocoraColors.TextPrimary
+                    color = if (glassOn) Color.White else DocoraColors.TextPrimary
                 )
             }
             item {
@@ -1752,13 +1804,22 @@ fun WordToolsBottomSheet(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     WordToolsSection.entries.forEach { section ->
+                        val isSelected = activeSection == section
                         FilterChip(
-                            selected = activeSection == section,
+                            selected = isSelected,
                             onClick = { activeSection = section },
                             label = { Text(section.label) },
+                            border = if (glassOn) {
+                                BorderStroke(
+                                    0.85.dp,
+                                    if (isSelected) Color.Transparent else Color.White.copy(alpha = 0.22f)
+                                )
+                            } else null,
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = DocoraColors.PrimaryContainer,
-                                selectedLabelColor = DocoraColors.PrimaryPressed
+                                containerColor = if (glassOn) Color.White.copy(alpha = 0.12f) else Color.Unspecified,
+                                labelColor = if (glassOn) Color.White else Color.Unspecified,
+                                selectedContainerColor = if (glassOn) DocoraColors.Primary else DocoraColors.PrimaryContainer,
+                                selectedLabelColor = if (glassOn) Color.White else DocoraColors.PrimaryPressed
                             )
                         )
                     }
@@ -1989,7 +2050,8 @@ fun WordToolsBottomSheet(
                         AnimatedVisibility(visible = showTablePicker) {
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
-                                color = DocoraColors.SurfaceTinted,
+                                color = docoraSheetRowColor(),
+                                border = docoraSheetRowBorder(),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
@@ -2064,7 +2126,8 @@ fun WordToolsBottomSheet(
                         AnimatedVisibility(visible = showLinkEditor) {
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
-                                color = DocoraColors.SurfaceTinted,
+                                color = docoraSheetRowColor(),
+                                border = docoraSheetRowBorder(),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(
@@ -2132,7 +2195,8 @@ fun WordToolsBottomSheet(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = DocoraColors.SurfaceTinted,
+                            color = docoraSheetRowColor(),
+                            border = docoraSheetRowBorder(),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -2141,26 +2205,27 @@ fun WordToolsBottomSheet(
                                     .padding(horizontal = 14.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Rounded.Smartphone, contentDescription = null, tint = DocoraColors.Primary, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Rounded.Smartphone, contentDescription = null, tint = docoraSheetHeaderColor(), modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("Mobile reflow view", style = MaterialTheme.typography.bodyLarge, color = DocoraColors.TextPrimary)
+                                    Text("Mobile reflow view", style = MaterialTheme.typography.bodyLarge, color = docoraSheetTextColor())
                                     Text(
                                         if (isMobileView) "Reflowing text to screen width" else "Print page layout",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = DocoraColors.TextSecondary
+                                        color = docoraSheetSecondaryTextColor()
                                     )
                                 }
                                 Switch(
                                     checked = isMobileView,
                                     onCheckedChange = onSetMobileView,
-                                    colors = SwitchDefaults.colors(checkedTrackColor = DocoraColors.Primary)
+                                    colors = docoraGlassSwitchColors()
                                 )
                             }
                         }
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = DocoraColors.SurfaceTinted,
+                            color = docoraSheetRowColor(),
+                            border = docoraSheetRowBorder(),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -2169,20 +2234,20 @@ fun WordToolsBottomSheet(
                                     .padding(horizontal = 14.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Rounded.DarkMode, contentDescription = null, tint = DocoraColors.Primary, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Rounded.DarkMode, contentDescription = null, tint = docoraSheetHeaderColor(), modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(12.dp))
-                                Text("Dark pages", style = MaterialTheme.typography.bodyLarge, color = DocoraColors.TextPrimary, modifier = Modifier.weight(1f))
+                                Text("Dark pages", style = MaterialTheme.typography.bodyLarge, color = docoraSheetTextColor(), modifier = Modifier.weight(1f))
                                 Switch(
                                     checked = isDarkPage,
                                     onCheckedChange = onSetDarkPage,
-                                    colors = SwitchDefaults.colors(checkedTrackColor = DocoraColors.Primary)
+                                    colors = docoraGlassSwitchColors()
                                 )
                             }
                         }
                         Text(
                             text = "Margins (${pageSetup.width.toInt()} x ${pageSetup.height.toInt()} pt)",
                             style = MaterialTheme.typography.labelMedium,
-                            color = DocoraColors.TextSecondary
+                            color = docoraSheetSecondaryTextColor()
                         )
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -2208,7 +2273,8 @@ fun WordToolsBottomSheet(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = DocoraColors.SurfaceTinted,
+                            color = docoraSheetRowColor(),
+                            border = docoraSheetRowBorder(),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
@@ -2217,10 +2283,10 @@ fun WordToolsBottomSheet(
                                     .padding(horizontal = 14.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.Rounded.RateReview, contentDescription = null, tint = DocoraColors.Primary, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Rounded.RateReview, contentDescription = null, tint = docoraSheetHeaderColor(), modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("Track changes", style = MaterialTheme.typography.bodyLarge, color = DocoraColors.TextPrimary)
+                                    Text("Track changes", style = MaterialTheme.typography.bodyLarge, color = docoraSheetTextColor())
                                     Text(
                                         "${reviewState.revisions} revisions · ${reviewState.comments} comments",
                                         style = MaterialTheme.typography.bodySmall,
@@ -2230,7 +2296,7 @@ fun WordToolsBottomSheet(
                                 Switch(
                                     checked = reviewState.trackChanges,
                                     onCheckedChange = onToggleTrackChanges,
-                                    colors = SwitchDefaults.colors(checkedTrackColor = DocoraColors.Primary)
+                                    colors = docoraGlassSwitchColors()
                                 )
                             }
                         }
@@ -2326,10 +2392,11 @@ fun WordToolsBottomSheet(
 
 @Composable
 private fun WordToolSectionHeader(title: String) {
+    val glassOn = LocalLiquidGlassEnabled.current
     Text(
         text = title,
         style = MaterialTheme.typography.labelMedium,
-        color = DocoraColors.Primary,
+        color = if (glassOn) Color.White else DocoraColors.Primary,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
     )
@@ -2344,7 +2411,8 @@ private fun WordToolSheetRow(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(14.dp),
-        color = DocoraColors.SurfaceTinted,
+        color = docoraSheetRowColor(),
+        border = docoraSheetRowBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 2.dp)
@@ -2358,14 +2426,14 @@ private fun WordToolSheetRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = DocoraColors.Primary,
+                tint = if (LocalLiquidGlassEnabled.current) Color.White else DocoraColors.Primary,
                 modifier = Modifier.size(20.dp)
             )
             Spacer(Modifier.width(12.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyLarge,
-                color = DocoraColors.TextPrimary
+                color = if (LocalLiquidGlassEnabled.current) Color.White else DocoraColors.TextPrimary
             )
         }
     }
@@ -2378,11 +2446,28 @@ private fun WordSheetPill(
     icon: ImageVector? = null,
     onClick: () -> Unit
 ) {
+    val glassOn = LocalLiquidGlassEnabled.current
+    val bgColor = when {
+        glassOn && selected -> DocoraColors.Primary
+        glassOn -> Color.White.copy(alpha = 0.11f)
+        selected -> DocoraColors.PrimaryContainer
+        else -> DocoraColors.SurfaceTinted
+    }
+    val border = when {
+        glassOn && selected -> null
+        glassOn -> BorderStroke(0.85.dp, Color.White.copy(alpha = 0.20f))
+        else -> BorderStroke(1.dp, if (selected) DocoraColors.Primary else DocoraColors.Outline)
+    }
+    val contentColor = when {
+        glassOn -> Color.White
+        selected -> DocoraColors.PrimaryPressed
+        else -> DocoraColors.TextPrimary
+    }
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
-        color = if (selected) DocoraColors.PrimaryContainer else DocoraColors.SurfaceTinted,
-        border = BorderStroke(1.dp, if (selected) DocoraColors.Primary else DocoraColors.Outline)
+        color = bgColor,
+        border = border
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
@@ -2393,14 +2478,14 @@ private fun WordSheetPill(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (selected) DocoraColors.PrimaryPressed else DocoraColors.Primary,
+                    tint = if (glassOn) Color.White else if (selected) DocoraColors.PrimaryPressed else DocoraColors.Primary,
                     modifier = Modifier.size(16.dp)
                 )
             }
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                color = if (selected) DocoraColors.PrimaryPressed else DocoraColors.TextPrimary,
+                color = contentColor,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
             )
         }
@@ -2441,7 +2526,7 @@ fun WordCommentsDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = DocoraColors.Surface,
+        containerColor = docoraOverlayGlassColor(DocoraColors.Surface),
         shape = RoundedCornerShape(22.dp),
         title = {
             Text("Comments (${comments.size})", style = MaterialTheme.typography.titleLarge)
@@ -2623,7 +2708,7 @@ fun WordCountDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = DocoraColors.Surface,
+        containerColor = docoraOverlayGlassColor(DocoraColors.Surface),
         shape = RoundedCornerShape(22.dp),
         title = { Text("Word count", style = MaterialTheme.typography.titleLarge) },
         text = {
@@ -2660,7 +2745,7 @@ fun WordCountDialog(
                         Switch(
                             checked = wordCount.includeTextBoxes,
                             onCheckedChange = onToggleIncludeTextBoxes,
-                            colors = SwitchDefaults.colors(checkedTrackColor = DocoraColors.Primary)
+                            colors = docoraGlassSwitchColors()
                         )
                     }
                 }

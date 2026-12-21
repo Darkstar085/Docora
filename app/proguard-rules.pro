@@ -4,5 +4,7 @@
 -keep class * extends com.sun.jna.Structure { *; }
 -keep class * extends com.sun.jna.Union { *; }
 -keep class uniffi.** { *; }
+-keep class io.github.itshedimisawi.vitro.** { *; }
+-dontwarn io.github.itshedimisawi.vitro.**
 -dontwarn java.awt.**
 -dontwarn javax.annotation.**

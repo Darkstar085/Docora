@@ -86,6 +86,14 @@ import com.sipun.docora.data.PptxBlock
 import com.sipun.docora.data.PptxSlideDetail
 import com.sipun.docora.data.PptxTextRun
 import com.sipun.docora.ui.theme.DocoraColors
+import com.sipun.docora.ui.theme.DocoraGlassBottomSheetOverlay
+import com.sipun.docora.ui.theme.DocoraViewerPillTint
+import com.sipun.docora.ui.theme.LocalLiquidGlassEnabled
+import com.sipun.docora.ui.theme.docoraGlassSurface
+import com.sipun.docora.ui.theme.docoraSheetHeaderColor
+import com.sipun.docora.ui.theme.docoraSheetRowBorder
+import com.sipun.docora.ui.theme.docoraSheetRowColor
+import com.sipun.docora.ui.theme.docoraSheetTextColor
 import kotlinx.coroutines.launch
 
 private val PptxViewerSurface = Color(0xFF1E2229)
@@ -742,11 +750,19 @@ fun PresentationBottomDock(
     onMore: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(30.dp),
-        color = PptxViewerSurface,
-        border = BorderStroke(1.dp, PptxViewerBorder)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .docoraGlassSurface(
+                shape = RoundedCornerShape(30.dp),
+                tint = DocoraViewerPillTint,
+                clear = false,
+                dimmed = 0f,
+                forceDark = true,
+                blurRadius = 12.dp,
+                fallbackBackground = PptxViewerSurface,
+                fallbackBorder = BorderStroke(1.dp, PptxViewerBorder)
+            )
     ) {
         Row(
             modifier = Modifier
@@ -862,7 +878,7 @@ fun PresentationToolsBottomSheet(
         slides.take(6).mapIndexed { idx, slide -> idx to slide }
     }
 
-    ModalBottomSheet(
+    DocoraGlassBottomSheetOverlay(
         onDismissRequest = onDismiss,
         containerColor = DocoraColors.Surface
     ) {
@@ -877,7 +893,7 @@ fun PresentationToolsBottomSheet(
                 Text(
                     text = "Presentation Tools",
                     style = MaterialTheme.typography.titleLarge,
-                    color = DocoraColors.TextPrimary,
+                    color = docoraSheetTextColor(),
                     modifier = Modifier.padding(bottom = 2.dp)
                 )
             }
@@ -1122,7 +1138,8 @@ private fun PptxToolSheetRow(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(14.dp),
-        color = DocoraColors.SurfaceTinted,
+        color = docoraSheetRowColor(),
+        border = docoraSheetRowBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 2.dp)
@@ -1136,7 +1153,7 @@ private fun PptxToolSheetRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = DocoraColors.Primary,
+                tint = docoraSheetHeaderColor(),
                 modifier = Modifier.size(20.dp)
             )
             Spacer(Modifier.width(12.dp))

@@ -57,6 +57,8 @@ import com.sipun.docora.ui.components.DocoraIcons
 import com.sipun.docora.ui.components.DocoraTopBar
 import com.sipun.docora.ui.components.FileTypeBadge
 import com.sipun.docora.ui.theme.DocoraColors
+import com.sipun.docora.ui.theme.docoraGlassBorder
+import com.sipun.docora.ui.theme.docoraGlassCardColor
 
 @Composable
 fun RecentScreen(
@@ -225,8 +227,8 @@ private fun RecentFilterChip(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(22.dp),
-        color = if (selected) DocoraColors.Primary else DocoraColors.Surface,
-        border = if (selected) null else BorderStroke(1.dp, DocoraColors.Outline),
+        color = if (selected) DocoraColors.Primary else docoraGlassCardColor(DocoraColors.Surface),
+        border = if (selected) null else docoraGlassBorder(BorderStroke(1.dp, DocoraColors.Outline)),
         modifier = Modifier.heightIn(min = 48.dp)
     ) {
         Row(

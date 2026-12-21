@@ -134,6 +134,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.sipun.docora.ui.theme.DocoraColors
+import com.sipun.docora.ui.theme.DocoraGlassBottomSheetOverlay
+import com.sipun.docora.ui.theme.LocalLiquidGlassEnabled
+import com.sipun.docora.ui.theme.docoraSheetHeaderColor
+import com.sipun.docora.ui.theme.docoraSheetRowBorder
+import com.sipun.docora.ui.theme.docoraSheetRowColor
+import com.sipun.docora.ui.theme.docoraSheetTextColor
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
@@ -2306,7 +2312,7 @@ fun SpreadsheetToolsBottomSheet(
     val rowNumber = cellRef.filter(Char::isDigit).toIntOrNull() ?: 1
     val colLetter = cellRef.takeWhile(Char::isLetter).ifBlank { "A" }
 
-    ModalBottomSheet(
+    DocoraGlassBottomSheetOverlay(
         onDismissRequest = onDismiss,
         containerColor = DocoraColors.Surface
     ) {
@@ -2322,11 +2328,12 @@ fun SpreadsheetToolsBottomSheet(
                 Text(
                     text = "Spreadsheet Tools ($targetRange)",
                     style = MaterialTheme.typography.titleLarge,
-                    color = DocoraColors.TextPrimary
+                    color = docoraSheetTextColor()
                 )
             }
 
             item {
+                val glassOn = LocalLiquidGlassEnabled.current
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(ExcelToolSection.entries) { section ->
                         val selected = section == activeSection
@@ -2334,9 +2341,17 @@ fun SpreadsheetToolsBottomSheet(
                             selected = selected,
                             onClick = { activeSection = section },
                             label = { Text(section.label, fontSize = 12.sp) },
+                            border = if (glassOn) {
+                                BorderStroke(
+                                    0.85.dp,
+                                    if (selected) Color.Transparent else Color.White.copy(alpha = 0.22f)
+                                )
+                            } else null,
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = DocoraColors.PrimaryContainer,
-                                selectedLabelColor = DocoraColors.PrimaryPressed
+                                containerColor = if (glassOn) Color.White.copy(alpha = 0.12f) else Color.Unspecified,
+                                labelColor = if (glassOn) Color.White else Color.Unspecified,
+                                selectedContainerColor = if (glassOn) DocoraColors.Primary else DocoraColors.PrimaryContainer,
+                                selectedLabelColor = if (glassOn) Color.White else DocoraColors.PrimaryPressed
                             )
                         )
                     }
@@ -2396,12 +2411,15 @@ fun SpreadsheetToolsBottomSheet(
                                         onRunCommand("home.fontName", buildJsonObject("range" to targetRange, "name" to fontName))
                                     },
                                     shape = RoundedCornerShape(10.dp),
-                                    color = if (selected) DocoraColors.PrimaryContainer else DocoraColors.SurfaceTinted
+                                    color = if (selected) {
+                                        if (LocalLiquidGlassEnabled.current) DocoraColors.Primary else DocoraColors.PrimaryContainer
+                                    } else docoraSheetRowColor()
                                 ) {
                                     Text(
                                         fontName,
                                         fontSize = 12.sp,
-                                        color = if (selected) DocoraColors.PrimaryPressed else DocoraColors.TextPrimary,
+                                        color = if (LocalLiquidGlassEnabled.current) Color.White
+                                            else if (selected) DocoraColors.PrimaryPressed else DocoraColors.TextPrimary,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
                                     )
                                 }
@@ -2517,15 +2535,16 @@ fun SpreadsheetToolsBottomSheet(
                                         onRunCommand("home.borders", buildJsonObject("range" to targetRange, "preset" to preset))
                                     },
                                     shape = RoundedCornerShape(10.dp),
-                                    color = DocoraColors.SurfaceTinted
+                                    color = docoraSheetRowColor(),
+                                    border = docoraSheetRowBorder()
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
-                                        Icon(Icons.Rounded.BorderAll, null, tint = DocoraColors.Primary, modifier = Modifier.size(15.dp))
-                                        Text(label, fontSize = 12.sp, color = DocoraColors.TextPrimary)
+                                        Icon(Icons.Rounded.BorderAll, null, tint = docoraSheetHeaderColor(), modifier = Modifier.size(15.dp))
+                                        Text(label, fontSize = 12.sp, color = docoraSheetTextColor())
                                     }
                                 }
                             }
@@ -2547,12 +2566,19 @@ fun SpreadsheetToolsBottomSheet(
                                     onRunCommand("home.numberFormat", buildJsonObject("range" to targetRange, "format" to fmt))
                                 },
                                 shape = RoundedCornerShape(10.dp),
-                                color = if (selected) DocoraColors.PrimaryContainer else DocoraColors.SurfaceTinted
+                                color = when {
+                                    LocalLiquidGlassEnabled.current && selected -> DocoraColors.Primary
+                                    LocalLiquidGlassEnabled.current -> docoraSheetRowColor()
+                                    selected -> DocoraColors.PrimaryContainer
+                                    else -> DocoraColors.SurfaceTinted
+                                },
+                                border = if (selected && LocalLiquidGlassEnabled.current) null else docoraSheetRowBorder()
                             ) {
                                 Text(
                                     fmt,
                                     fontSize = 12.sp,
-                                    color = if (selected) DocoraColors.PrimaryPressed else DocoraColors.TextPrimary,
+                                    color = if (LocalLiquidGlassEnabled.current) Color.White
+                                        else if (selected) DocoraColors.PrimaryPressed else DocoraColors.TextPrimary,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
                                 )
                             }
@@ -2560,16 +2586,18 @@ fun SpreadsheetToolsBottomSheet(
                         Surface(
                             onClick = { onRunCommand("home.increaseDecimal", buildJsonObject("range" to targetRange)) },
                             shape = RoundedCornerShape(10.dp),
-                            color = DocoraColors.SurfaceTinted
+                            color = docoraSheetRowColor(),
+                            border = docoraSheetRowBorder()
                         ) {
-                            Text(".0+", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                            Text(".0+", fontSize = 12.sp, color = docoraSheetTextColor(), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
                         }
                         Surface(
                             onClick = { onRunCommand("home.decreaseDecimal", buildJsonObject("range" to targetRange)) },
                             shape = RoundedCornerShape(10.dp),
-                            color = DocoraColors.SurfaceTinted
+                            color = docoraSheetRowColor(),
+                            border = docoraSheetRowBorder()
                         ) {
-                            Text(".0-", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
+                            Text(".0-", fontSize = 12.sp, color = docoraSheetTextColor(), fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
                         }
                     }
                 }
@@ -2714,7 +2742,7 @@ private fun SheetSectionHeader(title: String) {
     Text(
         text = title,
         style = MaterialTheme.typography.labelMedium,
-        color = DocoraColors.Primary,
+        color = docoraSheetHeaderColor(),
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
     )
@@ -2729,7 +2757,8 @@ private fun SheetActionRow(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(14.dp),
-        color = DocoraColors.SurfaceTinted,
+        color = docoraSheetRowColor(),
+        border = docoraSheetRowBorder(),
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 2.dp)
@@ -2743,11 +2772,11 @@ private fun SheetActionRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = DocoraColors.Primary,
+                tint = docoraSheetHeaderColor(),
                 modifier = Modifier.size(20.dp)
             )
             Spacer(Modifier.width(12.dp))
-            Text(label, style = MaterialTheme.typography.bodyLarge, color = DocoraColors.TextPrimary)
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = docoraSheetTextColor())
         }
     }
 }
@@ -2759,11 +2788,22 @@ private fun FormatTogglePill(
     active: Boolean,
     onClick: () -> Unit
 ) {
+    val glassOn = LocalLiquidGlassEnabled.current
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
-        color = if (active) DocoraColors.PrimaryContainer else DocoraColors.SurfaceTinted,
-        border = if (active) BorderStroke(1.dp, DocoraColors.Primary) else null
+        color = when {
+            glassOn && active -> DocoraColors.Primary
+            glassOn -> Color.White.copy(alpha = 0.12f)
+            active -> DocoraColors.PrimaryContainer
+            else -> DocoraColors.SurfaceTinted
+        },
+        border = when {
+            glassOn && active -> null
+            glassOn -> BorderStroke(0.85.dp, Color.White.copy(alpha = 0.20f))
+            active -> BorderStroke(1.dp, DocoraColors.Primary)
+            else -> null
+        }
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
@@ -2773,7 +2813,7 @@ private fun FormatTogglePill(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (active) DocoraColors.PrimaryPressed else DocoraColors.TextPrimary,
+                tint = if (glassOn) Color.White else if (active) DocoraColors.PrimaryPressed else DocoraColors.TextPrimary,
                 modifier = Modifier.size(16.dp)
             )
             Text(
