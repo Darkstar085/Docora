@@ -172,6 +172,11 @@ class DocoraRepository(private val context: Context) {
         return updated
     }
 
+    fun clearRecentDocuments(): List<RecentDocument> {
+        persistRecent(emptyList())
+        return emptyList()
+    }
+
     private fun persistRecent(items: List<RecentDocument>) {
         val array = JSONArray()
         items.forEach { doc ->

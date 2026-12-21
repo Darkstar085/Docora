@@ -103,6 +103,9 @@
     <string name="recent_show_all">Show all recent</string>
     <string name="recent_filter_all">All</string>
     <string name="recent_remove">Remove from Recent</string>
+    <string name="recent_clear_all">Clear all</string>
+    <string name="recent_clear_all_title">Clear recent history?</string>
+    <string name="recent_clear_all_message">All items will be removed from Recent. Your files will not be deleted.</string>
     <string name="recent_group_today">Today</string>
     <string name="recent_group_yesterday">Yesterday</string>
     <string name="recent_group_earlier">Earlier</string>

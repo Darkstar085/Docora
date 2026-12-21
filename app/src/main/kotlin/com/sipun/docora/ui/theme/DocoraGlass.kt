@@ -253,7 +253,15 @@ fun docoraViewerGlassBorder(defaultColor: Color): BorderStroke =
 
 @Composable
 fun docoraOverlayGlassColor(defaultColor: Color = DocoraColors.Surface): Color =
-    if (LocalLiquidGlassEnabled.current) defaultColor.copy(alpha = 0.86f) else defaultColor
+    if (LocalLiquidGlassEnabled.current) Color(0xEB12161E) else defaultColor
+
+@Composable
+fun docoraMenuShape(): CornerBasedShape =
+    if (LocalLiquidGlassEnabled.current) RoundedCornerShape(22.dp) else RoundedCornerShape(12.dp)
+
+@Composable
+fun docoraMenuBorder(): BorderStroke? =
+    if (LocalLiquidGlassEnabled.current) BorderStroke(0.85.dp, Color.White.copy(alpha = 0.22f)) else null
 
 @Composable
 fun docoraSheetRowColor(defaultColor: Color = DocoraColors.SurfaceTinted): Color =

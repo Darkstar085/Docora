@@ -64,6 +64,8 @@ import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
@@ -141,6 +143,8 @@ import com.sipun.docora.ui.theme.LocalGlassBackdrop
 import com.sipun.docora.ui.theme.LocalLiquidGlassEnabled
 import com.sipun.docora.ui.theme.docoraGlassBackdrop
 import com.sipun.docora.ui.theme.docoraGlassSurface
+import com.sipun.docora.ui.theme.docoraMenuBorder
+import com.sipun.docora.ui.theme.docoraMenuShape
 import com.sipun.docora.ui.theme.docoraOverlayGlassColor
 import com.sipun.docora.ui.theme.docoraViewerGlassBorder
 import com.sipun.docora.ui.theme.docoraViewerGlassColor
@@ -1672,38 +1676,37 @@ private fun ArtefactTopPillBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = if (showSearch) 6.dp else 16.dp, top = 7.dp, bottom = 7.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                val compactBadge = Regex("(?:Page|Slide)\\s+(\\d+)\\s+of\\s+(\\d+)")
+                    .matchEntire(subtitle)
+                    ?.let { "${it.groupValues[1]} / ${it.groupValues[2]}" }
+                    ?: subtitle
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.22f))
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                ) {
                     Text(
-                        text = title,
+                        text = compactBadge,
                         color = Color.White,
-                        fontSize = 14.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        softWrap = false
                     )
-                    Text(
-                        text = subtitle,
-                        color = ViewerMutedText,
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (showSearch) {
-                    IconButton(
-                        onClick = onSearch,
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Search,
-                            contentDescription = "Search",
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
                 }
             }
         }
@@ -1724,16 +1727,18 @@ private fun ArtefactTopPillBar(
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(
-                    onClick = onShare,
-                    modifier = Modifier.size(44.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Share,
-                        contentDescription = "Share",
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
+                if (showSearch) {
+                    IconButton(
+                        onClick = onSearch,
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = "Search",
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
                 Box {
                     IconButton(
@@ -1750,17 +1755,36 @@ private fun ArtefactTopPillBar(
                     DropdownMenu(
                         expanded = moreExpanded,
                         onDismissRequest = { moreExpanded = false },
-                        containerColor = docoraOverlayGlassColor(DocoraColors.Surface)
+                        shape = docoraMenuShape(),
+                        containerColor = docoraOverlayGlassColor(DocoraColors.Surface),
+                        border = docoraMenuBorder()
                     ) {
+                        val itemColor = if (LocalLiquidGlassEnabled.current) Color.White else DocoraColors.TextPrimary
                         DropdownMenuItem(
-                            text = { Text("Save copy", color = DocoraColors.TextPrimary) },
+                            text = { Text("Share", color = itemColor) },
+                            leadingIcon = {
+                                Icon(Icons.Rounded.Share, contentDescription = null, tint = itemColor, modifier = Modifier.size(18.dp))
+                            },
+                            onClick = {
+                                moreExpanded = false
+                                onShare()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Save copy", color = itemColor) },
+                            leadingIcon = {
+                                Icon(Icons.Rounded.Save, contentDescription = null, tint = itemColor, modifier = Modifier.size(18.dp))
+                            },
                             onClick = {
                                 moreExpanded = false
                                 onSaveCopy()
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("Refresh", color = DocoraColors.TextPrimary) },
+                            text = { Text("Refresh", color = itemColor) },
+                            leadingIcon = {
+                                Icon(Icons.Rounded.Refresh, contentDescription = null, tint = itemColor, modifier = Modifier.size(18.dp))
+                            },
                             onClick = {
                                 moreExpanded = false
                                 onRefresh()

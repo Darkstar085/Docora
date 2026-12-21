@@ -20,11 +20,16 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -57,8 +63,12 @@ import com.sipun.docora.ui.components.DocoraIcons
 import com.sipun.docora.ui.components.DocoraTopBar
 import com.sipun.docora.ui.components.FileTypeBadge
 import com.sipun.docora.ui.theme.DocoraColors
+import com.sipun.docora.ui.theme.LocalLiquidGlassEnabled
 import com.sipun.docora.ui.theme.docoraGlassBorder
 import com.sipun.docora.ui.theme.docoraGlassCardColor
+import com.sipun.docora.ui.theme.docoraMenuBorder
+import com.sipun.docora.ui.theme.docoraMenuShape
+import com.sipun.docora.ui.theme.docoraOverlayGlassColor
 
 @Composable
 fun RecentScreen(
@@ -69,11 +79,13 @@ fun RecentScreen(
     onSelectCategory: (DocCategory?) -> Unit,
     onOpenRecent: (RecentDocument) -> Unit,
     onRemoveRecent: (RecentDocument) -> Unit,
+    onClearAllRecent: () -> Unit = {},
     onOpenPicker: () -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var detailsTarget by remember { mutableStateOf<RecentDocument?>(null) }
+    var confirmClearAll by remember { mutableStateOf(false) }
 
     val filtered = remember(recentDocuments, selectedCategory) {
         if (selectedCategory == null) recentDocuments
@@ -161,9 +173,44 @@ fun RecentScreen(
                 bottomInset = bottomInset,
                 onOpen = onOpenRecent,
                 onRemove = onRemoveRecent,
-                onDetails = { detailsTarget = it }
+                onDetails = { detailsTarget = it },
+                onClearAll = { confirmClearAll = true }
             )
         }
+    }
+
+    if (confirmClearAll) {
+        AlertDialog(
+            onDismissRequest = { confirmClearAll = false },
+            containerColor = docoraOverlayGlassColor(DocoraColors.Surface),
+            title = {
+                Text(
+                    stringResource(R.string.recent_clear_all_title),
+                    color = if (LocalLiquidGlassEnabled.current) Color.White else DocoraColors.TextPrimary
+                )
+            },
+            text = {
+                Text(
+                    stringResource(R.string.recent_clear_all_message),
+                    color = if (LocalLiquidGlassEnabled.current) Color.White.copy(alpha = 0.8f) else DocoraColors.TextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmClearAll = false
+                        onClearAllRecent()
+                    }
+                ) {
+                    Text(stringResource(R.string.recent_clear_all), color = DocoraColors.Error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClearAll = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
     }
 
     detailsTarget?.let { doc ->
@@ -256,7 +303,8 @@ private fun RecentFileGroups(
     bottomInset: PaddingValues,
     onOpen: (RecentDocument) -> Unit,
     onRemove: (RecentDocument) -> Unit,
-    onDetails: (RecentDocument) -> Unit
+    onDetails: (RecentDocument) -> Unit,
+    onClearAll: () -> Unit
 ) {
     LazyColumn(
         state = listState,
@@ -269,14 +317,37 @@ private fun RecentFileGroups(
         ),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        groups.forEach { (group, docs) ->
+        groups.forEachIndexed { index, (group, docs) ->
             item(key = "header_${group.name}") {
-                Text(
-                    text = stringResource(group.titleRes),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = DocoraColors.TextPrimary,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp, bottom = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(group.titleRes),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = DocoraColors.TextPrimary
+                    )
+                    if (index == 0) {
+                        Surface(
+                            onClick = onClearAll,
+                            shape = RoundedCornerShape(50),
+                            color = docoraGlassCardColor(DocoraColors.SurfaceTinted),
+                            border = docoraGlassBorder(BorderStroke(1.dp, DocoraColors.Outline))
+                        ) {
+                            Text(
+                                text = stringResource(R.string.recent_clear_all),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = DocoraColors.Error,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
             }
             items(docs, key = { "${group.name}_${it.uriString}" }) { doc ->
                 RecentDocumentRow(
@@ -354,24 +425,40 @@ private fun RecentDocumentRow(
                 DropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
-                    containerColor = DocoraColors.Surface
+                    shape = docoraMenuShape(),
+                    containerColor = docoraOverlayGlassColor(DocoraColors.Surface),
+                    border = docoraMenuBorder()
                 ) {
+                    val itemColor = if (LocalLiquidGlassEnabled.current) Color.White else DocoraColors.TextPrimary
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.action_open)) },
+                        text = { Text(stringResource(R.string.action_open), color = itemColor) },
+                        leadingIcon = {
+                            Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, tint = itemColor, modifier = Modifier.size(18.dp))
+                        },
                         onClick = {
                             menuExpanded = false
                             onOpen()
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.action_details)) },
+                        text = { Text(stringResource(R.string.action_details), color = itemColor) },
+                        leadingIcon = {
+                            Icon(Icons.Rounded.Info, contentDescription = null, tint = itemColor, modifier = Modifier.size(18.dp))
+                        },
                         onClick = {
                             menuExpanded = false
                             onDetails()
                         }
                     )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        color = if (LocalLiquidGlassEnabled.current) Color.White.copy(alpha = 0.14f) else DocoraColors.Outline
+                    )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.recent_remove), color = DocoraColors.Error) },
+                        leadingIcon = {
+                            Icon(Icons.Rounded.Delete, contentDescription = null, tint = DocoraColors.Error, modifier = Modifier.size(18.dp))
+                        },
                         onClick = {
                             menuExpanded = false
                             onRemove()

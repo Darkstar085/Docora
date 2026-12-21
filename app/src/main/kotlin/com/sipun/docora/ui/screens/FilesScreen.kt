@@ -2,6 +2,14 @@ package com.sipun.docora.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,9 +77,13 @@ import com.sipun.docora.ui.components.DocoraIcons
 import com.sipun.docora.ui.components.DocoraTopBar
 import com.sipun.docora.ui.components.FileTypeBadge
 import com.sipun.docora.ui.theme.DocoraColors
+import com.sipun.docora.ui.theme.LocalLiquidGlassEnabled
 import com.sipun.docora.ui.theme.docoraGlassBorder
 import com.sipun.docora.ui.theme.docoraGlassCardColor
 import com.sipun.docora.ui.theme.docoraGlassSelectedColor
+import com.sipun.docora.ui.theme.docoraMenuBorder
+import com.sipun.docora.ui.theme.docoraMenuShape
+import com.sipun.docora.ui.theme.docoraOverlayGlassColor
 
 @Composable
 fun FilesScreen(
@@ -260,18 +272,31 @@ fun FilesScreen(
                         }
                     }
                     val rescanCd = stringResource(R.string.files_rescan_cd)
-                    IconButton(
+                    Surface(
                         onClick = onRescan,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .semantics { contentDescription = rescanCd }
+                        shape = RoundedCornerShape(50),
+                        color = docoraGlassCardColor(DocoraColors.SurfaceTinted),
+                        border = docoraGlassBorder(BorderStroke(1.dp, DocoraColors.Outline)),
+                        modifier = Modifier.semantics { contentDescription = rescanCd }
                     ) {
-                        Icon(
-                            imageVector = DocoraIcons.Refresh,
-                            contentDescription = rescanCd,
-                            tint = DocoraColors.Primary,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = DocoraIcons.Refresh,
+                                contentDescription = null,
+                                tint = DocoraColors.Primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.files_rescan),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = DocoraColors.Primary
+                            )
+                        }
                     }
                 }
 
@@ -320,18 +345,27 @@ fun FilesScreen(
     }
 
     detailsTarget?.let { doc ->
+        val glassOn = LocalLiquidGlassEnabled.current
         AlertDialog(
             onDismissRequest = { detailsTarget = null },
-            containerColor = DocoraColors.Surface,
-            shape = RoundedCornerShape(22.dp),
-            title = { Text(stringResource(R.string.details_title), style = MaterialTheme.typography.titleLarge) },
+            containerColor = docoraOverlayGlassColor(DocoraColors.Surface),
+            shape = RoundedCornerShape(26.dp),
+            title = {
+                Text(
+                    stringResource(R.string.details_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = if (glassOn) Color.White else DocoraColors.TextPrimary
+                )
+            },
             text = {
+                val primary = if (glassOn) Color.White else DocoraColors.TextPrimary
+                val secondary = if (glassOn) Color.White.copy(alpha = 0.8f) else DocoraColors.TextSecondary
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.details_name, doc.name), style = MaterialTheme.typography.bodyMedium, color = DocoraColors.TextPrimary)
-                    Text(stringResource(R.string.details_type, stringResource(doc.category.labelRes), doc.extension.uppercase()), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.details_size, formatFileSize(doc.sizeBytes)), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.details_modified, formatModifiedDate(doc.modifiedMillis)), style = MaterialTheme.typography.bodyMedium)
-                    Text(stringResource(R.string.details_source, doc.sourceLabel), style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.details_name, doc.name), style = MaterialTheme.typography.bodyMedium, color = primary)
+                    Text(stringResource(R.string.details_type, stringResource(doc.category.labelRes), doc.extension.uppercase()), style = MaterialTheme.typography.bodyMedium, color = secondary)
+                    Text(stringResource(R.string.details_size, formatFileSize(doc.sizeBytes)), style = MaterialTheme.typography.bodyMedium, color = secondary)
+                    Text(stringResource(R.string.details_modified, formatModifiedDate(doc.modifiedMillis)), style = MaterialTheme.typography.bodyMedium, color = secondary)
+                    Text(stringResource(R.string.details_source, doc.sourceLabel), style = MaterialTheme.typography.bodyMedium, color = secondary)
                 }
             },
             confirmButton = {
@@ -341,11 +375,18 @@ fun FilesScreen(
     }
 
     renameTarget?.let { doc ->
+        val glassOn = LocalLiquidGlassEnabled.current
         AlertDialog(
             onDismissRequest = { renameTarget = null },
-            containerColor = DocoraColors.Surface,
-            shape = RoundedCornerShape(22.dp),
-            title = { Text(stringResource(R.string.files_rename_title), style = MaterialTheme.typography.titleLarge) },
+            containerColor = docoraOverlayGlassColor(DocoraColors.Surface),
+            shape = RoundedCornerShape(26.dp),
+            title = {
+                Text(
+                    stringResource(R.string.files_rename_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = if (glassOn) Color.White else DocoraColors.TextPrimary
+                )
+            },
             text = {
                 OutlinedTextField(
                     value = renameInput,
@@ -371,15 +412,23 @@ fun FilesScreen(
     }
 
     deleteTarget?.let { doc ->
+        val glassOn = LocalLiquidGlassEnabled.current
         AlertDialog(
             onDismissRequest = { deleteTarget = null },
-            containerColor = DocoraColors.Surface,
-            shape = RoundedCornerShape(22.dp),
-            title = { Text(stringResource(R.string.files_delete_title), style = MaterialTheme.typography.titleLarge) },
+            containerColor = docoraOverlayGlassColor(DocoraColors.Surface),
+            shape = RoundedCornerShape(26.dp),
+            title = {
+                Text(
+                    stringResource(R.string.files_delete_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = if (glassOn) Color.White else DocoraColors.TextPrimary
+                )
+            },
             text = {
                 Text(
                     stringResource(R.string.files_delete_message, doc.name),
-                    style = MaterialTheme.typography.bodyLarge
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (glassOn) Color.White.copy(alpha = 0.85f) else DocoraColors.TextPrimary
                 )
             },
             confirmButton = {
@@ -426,17 +475,41 @@ private fun FileLayoutToolbar(
             DropdownMenu(
                 expanded = sortExpanded,
                 onDismissRequest = { sortExpanded = false },
-                containerColor = DocoraColors.Surface
+                shape = docoraMenuShape(),
+                containerColor = docoraOverlayGlassColor(DocoraColors.Surface),
+                border = docoraMenuBorder()
             ) {
                 SortOption.entries.forEach { option ->
+                    val active = option == sortOption
+                    val glassOn = LocalLiquidGlassEnabled.current
                     DropdownMenuItem(
                         text = {
                             Text(
                                 text = stringResource(option.labelRes),
-                                fontWeight = if (option == sortOption) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (option == sortOption) DocoraColors.Primary else DocoraColors.TextPrimary
+                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                                color = when {
+                                    glassOn -> Color.White
+                                    active -> DocoraColors.Primary
+                                    else -> DocoraColors.TextPrimary
+                                }
                             )
                         },
+                        trailingIcon = if (active) {
+                            {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    tint = if (glassOn) Color.White else DocoraColors.Primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        } else null,
+                        modifier = if (active && glassOn) {
+                            Modifier
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(DocoraColors.Primary)
+                        } else Modifier,
                         onClick = {
                             onSortChange(option)
                             sortExpanded = false
@@ -456,30 +529,75 @@ private fun FileLayoutToolbar(
             DropdownMenu(
                 expanded = filterExpanded,
                 onDismissRequest = { filterExpanded = false },
-                containerColor = DocoraColors.Surface
+                shape = docoraMenuShape(),
+                containerColor = docoraOverlayGlassColor(DocoraColors.Surface),
+                border = docoraMenuBorder()
             ) {
+                val glassOn = LocalLiquidGlassEnabled.current
+                val allActive = filterCategory == null
                 DropdownMenuItem(
                     text = {
                         Text(
                             text = stringResource(R.string.files_all_supported),
-                            fontWeight = if (filterCategory == null) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (filterCategory == null) DocoraColors.Primary else DocoraColors.TextPrimary
+                            fontWeight = if (allActive) FontWeight.SemiBold else FontWeight.Normal,
+                            color = when {
+                                glassOn -> Color.White
+                                allActive -> DocoraColors.Primary
+                                else -> DocoraColors.TextPrimary
+                            }
                         )
                     },
+                    trailingIcon = if (allActive) {
+                        {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = if (glassOn) Color.White else DocoraColors.Primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    } else null,
+                    modifier = if (allActive && glassOn) {
+                        Modifier
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(DocoraColors.Primary)
+                    } else Modifier,
                     onClick = {
                         onFilterChange(null)
                         filterExpanded = false
                     }
                 )
                 DocCategory.entries.forEach { category ->
+                    val active = filterCategory == category
                     DropdownMenuItem(
                         text = {
                             Text(
                                 text = stringResource(category.filterLabelRes),
-                                fontWeight = if (filterCategory == category) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (filterCategory == category) DocoraColors.Primary else DocoraColors.TextPrimary
+                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                                color = when {
+                                    glassOn -> Color.White
+                                    active -> DocoraColors.Primary
+                                    else -> DocoraColors.TextPrimary
+                                }
                             )
                         },
+                        trailingIcon = if (active) {
+                            {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = null,
+                                    tint = if (glassOn) Color.White else DocoraColors.Primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        } else null,
+                        modifier = if (active && glassOn) {
+                            Modifier
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(DocoraColors.Primary)
+                        } else Modifier,
                         onClick = {
                             onFilterChange(category)
                             filterExpanded = false
@@ -936,20 +1054,30 @@ private fun DocumentOverflowMenu(
     onDelete: () -> Unit,
     onDetails: () -> Unit
 ) {
+    val glassOn = LocalLiquidGlassEnabled.current
+    val itemColor = if (glassOn) Color.White else DocoraColors.TextPrimary
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
-        containerColor = DocoraColors.Surface
+        shape = docoraMenuShape(),
+        containerColor = docoraOverlayGlassColor(DocoraColors.Surface),
+        border = docoraMenuBorder()
     ) {
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.action_open)) },
+            text = { Text(stringResource(R.string.action_open), color = itemColor) },
+            leadingIcon = {
+                Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, tint = itemColor, modifier = Modifier.size(18.dp))
+            },
             onClick = {
                 onDismiss()
                 onOpen()
             }
         )
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.action_share)) },
+            text = { Text(stringResource(R.string.action_share), color = itemColor) },
+            leadingIcon = {
+                Icon(Icons.Rounded.Share, contentDescription = null, tint = itemColor, modifier = Modifier.size(18.dp))
+            },
             onClick = {
                 onDismiss()
                 onShare()
@@ -957,27 +1085,42 @@ private fun DocumentOverflowMenu(
         )
         if (canModify) {
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.action_rename)) },
+                text = { Text(stringResource(R.string.action_rename), color = itemColor) },
+                leadingIcon = {
+                    Icon(Icons.Rounded.Edit, contentDescription = null, tint = itemColor, modifier = Modifier.size(18.dp))
+                },
                 onClick = {
                     onDismiss()
                     onRename()
                 }
             )
+        }
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.action_details), color = itemColor) },
+            leadingIcon = {
+                Icon(Icons.Rounded.Info, contentDescription = null, tint = itemColor, modifier = Modifier.size(18.dp))
+            },
+            onClick = {
+                onDismiss()
+                onDetails()
+            }
+        )
+        if (canModify) {
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                color = if (glassOn) Color.White.copy(alpha = 0.14f) else DocoraColors.Outline
+            )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_delete), color = DocoraColors.Error) },
+                leadingIcon = {
+                    Icon(Icons.Rounded.Delete, contentDescription = null, tint = DocoraColors.Error, modifier = Modifier.size(18.dp))
+                },
                 onClick = {
                     onDismiss()
                     onDelete()
                 }
             )
         }
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.action_details)) },
-            onClick = {
-                onDismiss()
-                onDetails()
-            }
-        )
     }
 }
 

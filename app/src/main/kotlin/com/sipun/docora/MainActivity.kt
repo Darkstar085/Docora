@@ -2488,6 +2488,13 @@ private fun DocoraApp(
                             }
                         }
                     },
+                    onClearAllRecent = {
+                        scope.launch {
+                            recentDocs = withContext(Dispatchers.IO) {
+                                repository.clearRecentDocuments()
+                            }
+                        }
+                    },
                     onOpenPicker = {
                         openDocumentLauncher.launch(SupportedFormatsSpec.openDocumentMimeTypes)
                     },
