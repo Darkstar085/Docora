@@ -4,7 +4,7 @@
   <img src=".github/assets/docora_banner.png" alt="Docora logo" width="70%">
 </p>
 
-A fast, privacy-friendly offline document viewer and editor for Android, powered by a native Rust engine.
+An offline document viewer and editor for Android, built with a native Rust engine.
 
 <p align="center">
   <img src="https://img.shields.io/badge/Android-API%2029%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android API 29+">
@@ -27,7 +27,14 @@ A fast, privacy-friendly offline document viewer and editor for Android, powered
 <p align="center">
   <img src=".github/assets/home.png" width="31%" alt="Docora Home screen">
   <img src=".github/assets/files.png" width="31%" alt="Docora Files list">
-  <img src=".github/assets/recents.png" width="31%" alt="Docora Folder view">
+  <img src=".github/assets/recent.png" width="31%" alt="Docora Recent screen">
+</p>
+
+### PDF Viewer & Tools
+
+<p align="center">
+  <img src=".github/assets/pdf_viewer.png" width="31%" alt="Docora PDF viewer">
+  <img src=".github/assets/pdf_tools.png" width="31%" alt="Docora PDF Tools bottom sheet">
 </p>
 
 ### Settings & About
@@ -45,25 +52,30 @@ A fast, privacy-friendly offline document viewer and editor for Android, powered
 - Open documents directly from the system picker or scan device storage automatically with all-files access
 - Browse documents in **List**, **Grid**, or **Folder** view with collapsible folder sections
 - Sort by name, date modified, size, or file type, and filter by category (PDF, Word, Spreadsheets, Presentations, Text)
-- Rename, delete, share, and inspect document details, plus a grouped **Recent** history tab
+- Rename, delete, share, and inspect document details, plus a grouped **Recent** history tab with **Clear all**
 
 ### PDF Viewer & Editor
-- High-speed native PDF rendering powered by `pdfcraft` (Rust)
+- Native PDF rendering with `pdfcraft` (Rust)
 - Text selection, search across pages, bookmarks/outline, page thumbnails, and reading mode
 - Highlight, draw, comment, sign, rotate, duplicate, insert blank pages, reorder, crop, and export
 
 ### Word & Text
-- View and edit `.docx`, `.doc`, `.odt`, `.rtf`, `.txt`, and `.md` documents powered by `wordcraft` (Rust)
-- Rich formatting controls, undo/redo, find & replace, tables, footnotes/endnotes, headers/footers, and Read Aloud (TTS)
+- View and edit `.docx`, `.doc`, `.odt`, `.rtf`, `.txt`, and `.md` files with `wordcraft` (Rust)
+- Text formatting, undo/redo, find & replace, tables, footnotes/endnotes, headers/footers, and Read Aloud (TTS)
 
 ### Spreadsheets & Presentations
-- View and edit `.xlsx`, `.xls`, `.xlsm`, `.xlsb`, `.ods`, `.csv`, and `.tsv` sheets powered by `gridcraft` (Rust)
+- View and edit `.xlsx`, `.xls`, `.xlsm`, `.xlsb`, `.ods`, `.csv`, and `.tsv` sheets with `gridcraft` (Rust)
 - Formula bar, cell formatting, merge/wrap, find, and fit-to-page PDF export
 - Slide viewer for `.pptx` decks with speaker notes, thumbnails, Read Aloud, and PDF export
 
+### Appearance & Design
+- **Liquid Glass** mode using Vitro for live backdrop blur across navigation bars, viewer controls, and tool sheets (on by default, toggleable in Settings)
+- Light, dark, and pure black themes with 12 accent color presets and optional dynamic color
+
 ### Android Integration
+- Appears in **Open with** menus so you can open supported documents from file managers and other apps
 - In-app GitHub Releases updater with APK download progress and verified package installation
-- Zero cloud backup or device-transfer retention (`allowBackup="false"`, `dataExtractionRules`) so uninstalling removes all app data
+- No cloud backup or device-transfer retention (`allowBackup="false"`, `dataExtractionRules`), so uninstalling removes app data
 
 ---
 
@@ -79,15 +91,16 @@ For a development build, clone the repository and build the debug APK locally us
 
 | Area               | Technology                        |
 |--------------------|-----------------------------------|
-| Language           | Kotlin 2.3.21 + Rust 1.99.0       |
+| Language           | Kotlin 2.5.0 + Rust 1.99.0        |
 | UI                 | Jetpack Compose + Material 3      |
+| Glass Effects      | Vitro 0.1.0                       |
 | Native Bridge      | UniFFI 0.32.2 + `cargo-ndk`       |
 | Document Engines   | `pdfcraft`, `wordcraft`, `gridcraft` |
 | Animations         | Lottie Compose 6.7.1              |
-| Build              | Gradle 9.9.3 + AGP 9.2.1          |
+| Build              | Gradle 9.9.4 + AGP 9.5.3          |
 | Java               | Java 17                           |
 | Minimum Android    | Android 10 / API 29               |
-| Compile / Target   | Android API 37 / 36               |
+| Compile / Target   | Android API 37.1 / 36             |
 | Supported ABI      | `arm64-v8a`                       |
 
 ---
@@ -112,7 +125,7 @@ For a development build, clone the repository and build the debug APK locally us
 │       │   └── ui/
 │       │       ├── components/         # Shared UI components, navigation, update dialogs
 │       │       ├── screens/            # Home, Files, Recent, Settings/About, viewers
-│       │       └── theme/              # Colors, typography, shapes
+│       │       └── theme/              # Colors, typography, shapes, Liquid Glass
 │       └── res/                        # Drawables, raw Lottie assets, XML configs
 ├── engine/
 │   ├── Cargo.toml                      # Rust cdylib wrapping pdfcraft, wordcraft, gridcraft
@@ -176,8 +189,6 @@ Network access is used only for checking and downloading app updates from GitHub
 
 ## Credits & Open-Source Licenses
 
-Docora is built with the following open-source libraries and projects:
-
 | Library | Purpose | License |
 |---------|---------|---------|
 | [pdfcraft-android](https://github.com/bearcraft-studios/pdfcraft-android) | Native Rust PDF rendering & editing | [Apache-2.0](https://github.com/bearcraft-studios/pdfcraft-android/blob/main/LICENSE) |
@@ -190,6 +201,7 @@ Docora is built with the following open-source libraries and projects:
 | [Jetpack Compose & AndroidX](https://github.com/androidx/androidx) | Android UI, Material 3, lifecycle, core-ktx | [Apache-2.0](https://github.com/androidx/androidx/blob/androidx-main/LICENSE.txt) |
 | [Kotlinx Coroutines](https://github.com/Kotlin/kotlinx.coroutines) | Asynchronous concurrency | [Apache-2.0](https://github.com/Kotlin/kotlinx.coroutines/blob/master/LICENSE.txt) |
 | [Lottie Android](https://github.com/airbnb/lottie-android) | Vector animations in Compose | [Apache-2.0](https://github.com/airbnb/lottie-android/blob/master/LICENSE) |
+| [Vitro](https://github.com/itshedimisawi/vitro) | Liquid Glass backdrop blur for Compose | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0.txt) |
 | [JNA](https://github.com/java-native-access/jna) | Native library access for UniFFI | [LGPL-2.1 / Apache-2.0](https://github.com/java-native-access/jna/blob/master/LICENSE) |
 
 ---
@@ -204,7 +216,7 @@ See [LICENSE](LICENSE) for the full license text.
 
 <div align="center">
 
-**Docora — Your documents, in one place.**
+**Docora: Your documents, in one place.**
 
 Made with ❤️ by Sipun
 

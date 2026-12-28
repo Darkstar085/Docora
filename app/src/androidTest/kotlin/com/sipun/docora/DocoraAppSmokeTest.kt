@@ -33,8 +33,8 @@ class DocoraAppSmokeTest {
         composeRule.onNodeWithText("Open a document").assertIsDisplayed()
 
         composeRule.onNode(hasClickAction() and hasContentDescription("Settings")).performClick()
-        composeRule.onNodeWithText("Make Docora feel at home.").assertIsDisplayed()
+        composeRule.onNodeWithText("Appearance, permissions, and updates").assertIsDisplayed()
         composeRule.onNode(hasClickAction() and hasContentDescription("Back")).performClick()
-        composeRule.onNodeWithText("Make Docora feel at home.").assertDoesNotExist()
+        composeRule.onNodeWithText("Appearance, permissions, and updates").assertDoesNotExist()
     }
 }

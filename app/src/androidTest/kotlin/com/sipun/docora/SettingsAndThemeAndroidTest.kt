@@ -132,7 +132,7 @@ class SettingsAndThemeAndroidTest {
         assertTrue(installClicked)
 
         composeRule.onNode(hasClickAction() and hasContentDescription("Back")).performClick()
-        composeRule.onNodeWithText("Make Docora feel at home.").assertIsDisplayed()
+        composeRule.onNodeWithText("Appearance, permissions, and updates").assertIsDisplayed()
     }
 
     @Test

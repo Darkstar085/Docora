@@ -35,7 +35,7 @@
     <!-- Home -->
     <string name="home_subtitle">Your documents, in one place</string>
     <string name="home_hero_title">Open a document</string>
-    <string name="home_hero_subtitle">Read, edit and manage your documents.</string>
+    <string name="home_hero_subtitle">Read and edit files offline.</string>
     <string name="home_opening">Opening…</string>
     <string name="home_supported_formats">Supported formats</string>
 
@@ -52,11 +52,11 @@
     <string name="files_rescan">Rescan</string>
     <string name="files_rescan_cd">Rescan files</string>
     <string name="files_allow_access_title">Allow all files access</string>
-    <string name="files_allow_access_message">Grant storage permission so Docora can scan and list all documents on your device directly.</string>
+    <string name="files_allow_access_message">Allow storage access so Docora can list documents on your device.</string>
     <string name="files_none_found_title">No documents found</string>
     <string name="files_none_found_message">No supported documents were found in your accessible storage.</string>
     <string name="files_banner_title">Allow all-files access</string>
-    <string name="files_banner_subtitle">Scan all device folders directly without picking folders.</string>
+    <string name="files_banner_subtitle">Scan device storage without picking folders one by one.</string>
     <string name="files_grant">Grant</string>
     <string name="files_internal_storage">Internal storage</string>
     <string name="files_count_found">%1$s found</string>
@@ -97,7 +97,7 @@
     <string name="recent_subtitle">Recently opened documents</string>
     <string name="recent_empty_title">No recent documents</string>
     <string name="recent_empty_filtered_title">No recent %1$s files</string>
-    <string name="recent_empty_subtitle">Documents you open on this device will appear here for quick access.</string>
+    <string name="recent_empty_subtitle">Documents you open will show up here.</string>
     <string name="recent_empty_filtered_subtitle">Try another filter or open a document from your device.</string>
     <string name="recent_open_document">Open a document</string>
     <string name="recent_show_all">Show all recent</string>
@@ -121,7 +121,7 @@
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
-    <string name="settings_subtitle">Make Docora feel at home.</string>
+    <string name="settings_subtitle">Appearance, permissions, and updates</string>
     <string name="settings_placeholder_message">Settings will be available in a future update.</string>
 
     <!-- Settings: Appearance -->
@@ -144,9 +144,9 @@
     <string name="settings_permissions">Permissions</string>
     <string name="settings_permissions_subtitle">Storage access and app updates</string>
     <string name="settings_perm_storage_title">All-files storage</string>
-    <string name="settings_perm_storage_subtitle">Scan device folders directly for supported documents</string>
+    <string name="settings_perm_storage_subtitle">Scan device folders for supported documents</string>
     <string name="settings_perm_install_title">Install app updates</string>
-    <string name="settings_perm_install_subtitle">Allow Docora to install APK releases directly</string>
+    <string name="settings_perm_install_subtitle">Allow Docora to install app updates</string>
     <string name="settings_allowed">Allowed</string>
     <string name="settings_allow">Allow</string>
 
