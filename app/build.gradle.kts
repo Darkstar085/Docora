@@ -86,7 +86,11 @@ val generateBindings = tasks.register<Exec>("generateUniFFIBindings") {
 
 android {
     namespace = "com.sipun.docora"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
     ndkVersion = "30.0.16138531"
 
     defaultConfig {

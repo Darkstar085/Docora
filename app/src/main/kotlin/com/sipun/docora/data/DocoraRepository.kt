@@ -216,7 +216,7 @@ class DocoraRepository(private val context: Context) {
                     treeUri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
-            }
+            }.let {}
         }
     }
 
@@ -226,7 +226,7 @@ class DocoraRepository(private val context: Context) {
                 uri,
                 Intent.FLAG_GRANT_READ_URI_PERMISSION
             )
-        }
+        }.let {}
     }
 
     fun isUriAccessible(uri: Uri): Boolean =
@@ -371,7 +371,7 @@ class DocoraRepository(private val context: Context) {
                     )
                 }
             }
-        }
+        }.let {}
     }
 
     private fun scanMediaStore(out: MutableMap<String, DeviceDocument>) {
@@ -421,7 +421,7 @@ class DocoraRepository(private val context: Context) {
                     )
                 }
             }
-        }
+        }.let {}
     }
 
     fun renameDocument(doc: DeviceDocument, newName: String): Boolean {
@@ -1279,8 +1279,8 @@ class DocoraRepository(private val context: Context) {
             val entry = archive.getEntry(entryPath) ?: return null
             val factory = DocumentBuilderFactory.newInstance().apply {
                 isNamespaceAware = true
-                runCatching { setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true) }
-                runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
+                runCatching { setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true) }.let {}
+                runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }.let {}
             }
             return archive.getInputStream(entry).use { input ->
                 factory.newDocumentBuilder().parse(input)

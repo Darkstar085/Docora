@@ -27,4 +27,4 @@ hayro-jbig2 = { git = "https://github.com/bearcraft-studios/pdfcraft-android", r
 lopdf = { git = "https://github.com/bearcraft-studios/pdfcraft-android", rev = "6873a87e0acecae61c0ac02422deb99e890abdf7" }
 vello_common = { git = "https://github.com/bearcraft-studios/pdfcraft-android", rev = "6873a87e0acecae61c0ac02422deb99e890abdf7" }
 vello_cpu = { git = "https://github.com/bearcraft-studios/pdfcraft-android", rev = "6873a87e0acecae61c0ac02422deb99e890abdf7" }
-krilla = { git = "https://github.com/storytold/craft-libs", rev = "c3487320b2d1de657b860b3c8abb44e1f2b32bd8" }
+krilla = { git = "https://github.com/storytold/craft-libs", rev = "cc7385e6011e02dccb43019efa94cf3bb70be062" }

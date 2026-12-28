@@ -458,6 +458,11 @@ private fun AboutScreen(
 ) {
     val context = LocalContext.current
     var showSupportSheet by remember { mutableStateOf(false) }
+    val openExternalUrl: (String) -> Unit = { url ->
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+        }.let {}
+    }
 
     Column(
         modifier = modifier
@@ -590,25 +595,13 @@ private fun AboutScreen(
                     icon = ImageVector.vectorResource(R.drawable.ic_github),
                     title = stringResource(R.string.settings_source),
                     subtitle = stringResource(R.string.settings_source_subtitle),
-                    onClick = {
-                        runCatching {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, DOCORA_REPOSITORY.toUri())
-                            )
-                        }
-                    }
+                    onClick = { openExternalUrl(DOCORA_REPOSITORY) }
                 )
                 SettingsRow(
                     icon = Icons.Rounded.BugReport,
                     title = stringResource(R.string.settings_contact),
                     subtitle = stringResource(R.string.settings_contact_subtitle),
-                    onClick = {
-                        runCatching {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, "https://t.me/Darkstar085".toUri())
-                            )
-                        }
-                    }
+                    onClick = { openExternalUrl("https://t.me/Darkstar085") }
                 )
                 SettingsRow(
                     icon = Icons.Rounded.Favorite,
@@ -620,13 +613,7 @@ private fun AboutScreen(
                     icon = Icons.Rounded.Info,
                     title = stringResource(R.string.settings_license),
                     subtitle = stringResource(R.string.settings_license_subtitle),
-                    onClick = {
-                        runCatching {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, "$DOCORA_REPOSITORY/blob/main/LICENSE".toUri())
-                            )
-                        }
-                    }
+                    onClick = { openExternalUrl("$DOCORA_REPOSITORY/blob/main/LICENSE") }
                 )
             }
 
@@ -688,14 +675,7 @@ private fun AboutScreen(
                         subtitle = stringResource(R.string.settings_upi_subtitle),
                         onClick = {
                             showSupportSheet = false
-                            runCatching {
-                                context.startActivity(
-                                    Intent(
-                                        Intent.ACTION_VIEW,
-                                        "upi://pay?pa=darkstar085@upi&pn=Docora&cu=INR".toUri()
-                                    )
-                                )
-                            }
+                            openExternalUrl("upi://pay?pa=darkstar085@upi&pn=Docora&cu=INR")
                         }
                     )
                     SettingsRow(
@@ -704,11 +684,7 @@ private fun AboutScreen(
                         subtitle = stringResource(R.string.settings_paypal_subtitle),
                         onClick = {
                             showSupportSheet = false
-                            runCatching {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, "https://paypal.me/Sipun".toUri())
-                                )
-                            }
+                            openExternalUrl("https://paypal.me/Sipun")
                         }
                     )
                     SettingsRow(
@@ -717,11 +693,7 @@ private fun AboutScreen(
                         subtitle = stringResource(R.string.settings_kofi_subtitle),
                         onClick = {
                             showSupportSheet = false
-                            runCatching {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, "https://ko-fi.com/darkstar085".toUri())
-                                )
-                            }
+                            openExternalUrl("https://ko-fi.com/darkstar085")
                         }
                     )
                 }

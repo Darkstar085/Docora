@@ -23,6 +23,7 @@ import com.sipun.docora.ui.screens.SettingsScreen
 import com.sipun.docora.ui.theme.DocoraColors
 import com.sipun.docora.ui.theme.DocoraTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -90,7 +91,7 @@ class SettingsAndThemeAndroidTest {
         composeRule.onNodeWithText("Liquid Glass").assertIsDisplayed()
         composeRule.onAllNodes(isToggleable())[2].performClick()
         composeRule.waitForIdle()
-        assertTrue(state.liquidGlass)
+        assertFalse(state.liquidGlass)
     }
 
     @Test

@@ -35,9 +35,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,7 +59,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
@@ -1804,7 +1804,7 @@ private fun DocoraApp(
                 wordEditMode = active
                 if (active) {
                     scope.launch {
-                        runCatching { syncWordState(refreshPages = false, refreshRender = false) }
+                        runCatching { syncWordState(refreshPages = false, refreshRender = false) }.let {}
                     }
                 }
             },
@@ -1865,7 +1865,7 @@ private fun DocoraApp(
                     runCatching {
                         withContext(Dispatchers.IO) { engine.execute("text.backspace", "{}") }
                         syncWordState(refreshPages = true, refreshRender = true)
-                    }
+                    }.let {}
                 }
             },
             onWordDeleteForward = {
@@ -1873,7 +1873,7 @@ private fun DocoraApp(
                     runCatching {
                         withContext(Dispatchers.IO) { engine.execute("text.delete", "{}") }
                         syncWordState(refreshPages = true, refreshRender = true)
-                    }
+                    }.let {}
                 }
             },
             onWordEnter = {
@@ -1881,7 +1881,7 @@ private fun DocoraApp(
                     runCatching {
                         withContext(Dispatchers.IO) { engine.execute("text.newParagraph", "{}") }
                         syncWordState(refreshPages = true, refreshRender = true)
-                    }
+                    }.let {}
                 }
             },
             onWordTab = { shift ->
@@ -1891,7 +1891,7 @@ private fun DocoraApp(
                             engine.execute(if (shift) "text.backTab" else "text.tab", "{}")
                         }
                         syncWordState(refreshPages = true, refreshRender = true)
-                    }
+                    }.let {}
                 }
             },
             onWordNavigateKey = { dir, extend ->
@@ -1911,7 +1911,7 @@ private fun DocoraApp(
                             engine.execute(cmd, JSONObject().put("extend", extend).toString())
                         }
                         syncWordState(refreshPages = false, refreshRender = false)
-                    }
+                    }.let {}
                 }
             },
             onWordShortcut = { combo ->
@@ -1919,7 +1919,7 @@ private fun DocoraApp(
                     runCatching {
                         withContext(Dispatchers.IO) { engine.wordRunShortcut(combo) }
                         syncWordState(refreshPages = true, refreshRender = true)
-                    }
+                    }.let {}
                 }
             },
             onWordCommand = { cmd, args, _ ->
@@ -1961,7 +1961,7 @@ private fun DocoraApp(
                             engine.wordFindView()
                         }
                         wordFindState = parseWordFindState(fv)
-                    }
+                    }.let {}
                 }
             },
             onWordFindPrev = {
@@ -1972,7 +1972,7 @@ private fun DocoraApp(
                             engine.wordFindView()
                         }
                         wordFindState = parseWordFindState(fv)
-                    }
+                    }.let {}
                 }
             },
             onWordReplace = { query, replacement, matchCase, wholeWord ->
@@ -2018,7 +2018,7 @@ private fun DocoraApp(
             },
             onWordClearFind = {
                 scope.launch {
-                    runCatching { withContext(Dispatchers.IO) { engine.wordClearFind() } }
+                    runCatching { withContext(Dispatchers.IO) { engine.wordClearFind() } }.let {}
                     wordFindState = WordFindState()
                 }
             },
@@ -2200,7 +2200,7 @@ private fun DocoraApp(
                             engine.sheetSelectRange(row.toUInt(), 0u, row.toUInt(), maxCol.toUInt())
                         }
                         syncExcelState(refreshViewport = false)
-                    }
+                    }.let {}
                 }
             },
             onExcelSelectCol = { col ->
@@ -2211,7 +2211,7 @@ private fun DocoraApp(
                             engine.sheetSelectRange(0u, col.toUInt(), maxRow.toUInt(), col.toUInt())
                         }
                         syncExcelState(refreshViewport = false)
-                    }
+                    }.let {}
                 }
             },
             onExcelTapFilter = { row, col ->
@@ -2239,7 +2239,7 @@ private fun DocoraApp(
                             )
                         }
                         excelViewport = parseExcelViewportJson(raw)
-                    }
+                    }.let {}
                 }
             },
             onExcelCommitFormula = { input ->
@@ -2317,7 +2317,7 @@ private fun DocoraApp(
                             engine.execute("formulas.functions", JSONObject().put("search", query).toString())
                         }
                         excelFunctions = parseExcelFunctionsJson(raw)
-                    }
+                    }.let {}
                 }
             },
             onExcelDismissFilter = { excelFilterDialog = null },
@@ -2405,23 +2405,180 @@ private fun DocoraApp(
             onBack = { showSettings = false }
         )
     } else {
-        val navBottomInset = PaddingValues(bottom = 92.dp)
-        val glassBackdrop = rememberGlassBackdrop()
-        Box(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .docoraGlassBackdrop(glassBackdrop, enabled = themeState.liquidGlass)
-                    .background(DocoraColors.Background)
-            ) {
-                when (selectedTab) {
+        DocoraMainTabs(
+            selectedTab = selectedTab,
+            onSelectTab = { selectedTab = it },
+            busy = busy,
+            themeState = themeState,
+            filteredSortedDocs = filteredSortedDocs,
+            isScanning = isScanning,
+            scanError = scanError,
+            hasStoragePermission = hasStoragePermission,
+            hasFolderAccess = hasFolderAccess,
+            sortOption = sortOption,
+            filterCategory = filterCategory,
+            viewMode = viewMode,
+            filesListState = filesListState,
+            filesGridState = filesGridState,
+            recentDocs = recentDocs,
+            recentFilter = recentFilter,
+            recentListState = recentListState,
+            onSelectRecentFilter = { recentFilter = it },
+            onSortChange = { updatePreferences(newSort = it) },
+            onFilterChange = { updatePreferences(newFilter = it) },
+            onViewModeChange = { updatePreferences(newViewMode = it) },
+            onRescan = { refreshLibrary() },
+            onRequestStoragePermission = { requestStoragePermission() },
+            onAddFolder = { addFolderLauncher.launch(null) },
+            onOpenDocumentClick = { openDocumentLauncher.launch(SupportedFormatsSpec.openDocumentMimeTypes) },
+            onOpenDocument = { doc -> openUri(doc.uri) },
+            onShareDocument = { doc -> repository.shareDocument(doc) },
+            onRenameDocument = { doc, newName ->
+                scope.launch {
+                    val ok = withContext(Dispatchers.IO) { repository.renameDocument(doc, newName) }
+                    if (ok) refreshLibrary()
+                    else openError = "Unable to rename \"${doc.name}\"."
+                }
+            },
+            onDeleteDocument = { doc ->
+                scope.launch {
+                    val ok = withContext(Dispatchers.IO) { repository.deleteDocument(doc) }
+                    if (ok) {
+                        recentDocs = withContext(Dispatchers.IO) {
+                            repository.removeRecentDocument(doc.uri.toString())
+                        }
+                        refreshLibrary()
+                    } else {
+                        openError = "Unable to delete \"${doc.name}\"."
+                    }
+                }
+            },
+            onOpenRecent = { item ->
+                scope.launch {
+                    val uri = Uri.parse(item.uriString)
+                    val accessible = withContext(Dispatchers.IO) { repository.isUriAccessible(uri) }
+                    if (accessible) openUri(uri)
+                    else unavailableRecent = item
+                }
+            },
+            onRemoveRecent = { item ->
+                scope.launch {
+                    recentDocs = withContext(Dispatchers.IO) {
+                        repository.removeRecentDocument(item.uriString)
+                    }
+                }
+            },
+            onClearAllRecent = {
+                scope.launch {
+                    recentDocs = withContext(Dispatchers.IO) {
+                        repository.clearRecentDocuments()
+                    }
+                }
+            },
+            onSettingsClick = { showSettings = true }
+        )
+    }
+
+    DocoraAppDialogs(
+        isDownloadingUpdate = isDownloadingUpdate,
+        availableUpdate = availableUpdate,
+        downloadedApk = downloadedApk,
+        currentVersion = currentVersion,
+        downloadBytes = downloadBytes,
+        downloadTotalBytes = downloadTotalBytes,
+        showUpToDate = showUpToDate,
+        passwordPrompt = passwordPrompt,
+        busy = busy,
+        unavailableRecent = unavailableRecent,
+        openError = openError,
+        commandOutput = commandOutput,
+        onCancelDownload = {
+            downloadJob?.cancel()
+            isDownloadingUpdate = false
+        },
+        onDownloadOrOpenUpdate = { startUpdateDownload(it) },
+        onInstallUpdate = { installOrRequestPermission(it) },
+        onDismissUpdate = {
+            availableUpdate = null
+            downloadedApk = null
+        },
+        onDismissUpToDate = { showUpToDate = false },
+        onDismissPassword = { passwordPrompt = null },
+        onSubmitPassword = { prompt, passwordDraft ->
+            openCopiedDocument(
+                uri = prompt.uri,
+                path = prompt.path,
+                name = prompt.name,
+                sizeBytes = prompt.sizeBytes,
+                ext = prompt.extension,
+                password = passwordDraft
+            )
+        },
+        onDismissUnavailableRecent = { unavailableRecent = null },
+        onRemoveUnavailableRecent = { target ->
+            unavailableRecent = null
+            scope.launch {
+                recentDocs = withContext(Dispatchers.IO) {
+                    repository.removeRecentDocument(target.uriString)
+                }
+            }
+        },
+        onDismissOpenError = { openError = null },
+        onDismissCommandOutput = { commandOutput = null }
+    )
+}
+
+@Composable
+private fun DocoraMainTabs(
+    selectedTab: DocTab,
+    onSelectTab: (DocTab) -> Unit,
+    busy: Boolean,
+    themeState: ThemeState,
+    filteredSortedDocs: List<DeviceDocument>,
+    isScanning: Boolean,
+    scanError: String?,
+    hasStoragePermission: Boolean,
+    hasFolderAccess: Boolean,
+    sortOption: SortOption,
+    filterCategory: DocCategory?,
+    viewMode: FileViewMode,
+    filesListState: androidx.compose.foundation.lazy.LazyListState,
+    filesGridState: androidx.compose.foundation.lazy.grid.LazyGridState,
+    recentDocs: List<RecentDocument>,
+    recentFilter: DocCategory?,
+    recentListState: androidx.compose.foundation.lazy.LazyListState,
+    onSelectRecentFilter: (DocCategory?) -> Unit,
+    onSortChange: (SortOption) -> Unit,
+    onFilterChange: (DocCategory?) -> Unit,
+    onViewModeChange: (FileViewMode) -> Unit,
+    onRescan: () -> Unit,
+    onRequestStoragePermission: () -> Unit,
+    onAddFolder: () -> Unit,
+    onOpenDocumentClick: () -> Unit,
+    onOpenDocument: (DeviceDocument) -> Unit,
+    onShareDocument: (DeviceDocument) -> Unit,
+    onRenameDocument: (DeviceDocument, String) -> Unit,
+    onDeleteDocument: (DeviceDocument) -> Unit,
+    onOpenRecent: (RecentDocument) -> Unit,
+    onRemoveRecent: (RecentDocument) -> Unit,
+    onClearAllRecent: () -> Unit,
+    onSettingsClick: () -> Unit
+) {
+    val navBottomInset = PaddingValues(bottom = 92.dp)
+    val glassBackdrop = rememberGlassBackdrop()
+    Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .docoraGlassBackdrop(glassBackdrop, enabled = themeState.liquidGlass)
+                .background(DocoraColors.Background)
+        ) {
+            when (selectedTab) {
                 DocTab.HOME -> HomeScreen(
                     busy = busy,
                     bottomInset = navBottomInset,
-                    onOpenDocumentClick = {
-                        openDocumentLauncher.launch(SupportedFormatsSpec.openDocumentMimeTypes)
-                    },
-                    onSettingsClick = { showSettings = true },
+                    onOpenDocumentClick = onOpenDocumentClick,
+                    onSettingsClick = onSettingsClick,
                     modifier = Modifier.navigationBarsPadding()
                 )
                 DocTab.FILES -> FilesScreen(
@@ -2436,35 +2593,17 @@ private fun DocoraApp(
                     listState = filesListState,
                     gridState = filesGridState,
                     bottomInset = navBottomInset,
-                    onSortChange = { updatePreferences(newSort = it) },
-                    onFilterChange = { updatePreferences(newFilter = it) },
-                    onViewModeChange = { updatePreferences(newViewMode = it) },
-                    onRescan = { refreshLibrary() },
-                    onRequestStoragePermission = { requestStoragePermission() },
-                    onAddFolder = { addFolderLauncher.launch(null) },
-                    onOpenDocument = { doc -> openUri(doc.uri) },
-                    onShareDocument = { doc -> repository.shareDocument(doc) },
-                    onRenameDocument = { doc, newName ->
-                        scope.launch {
-                            val ok = withContext(Dispatchers.IO) { repository.renameDocument(doc, newName) }
-                            if (ok) refreshLibrary()
-                            else openError = "Unable to rename \"${doc.name}\"."
-                        }
-                    },
-                    onDeleteDocument = { doc ->
-                        scope.launch {
-                            val ok = withContext(Dispatchers.IO) { repository.deleteDocument(doc) }
-                            if (ok) {
-                                recentDocs = withContext(Dispatchers.IO) {
-                                    repository.removeRecentDocument(doc.uri.toString())
-                                }
-                                refreshLibrary()
-                            } else {
-                                openError = "Unable to delete \"${doc.name}\"."
-                            }
-                        }
-                    },
-                    onSettingsClick = { showSettings = true },
+                    onSortChange = onSortChange,
+                    onFilterChange = onFilterChange,
+                    onViewModeChange = onViewModeChange,
+                    onRescan = onRescan,
+                    onRequestStoragePermission = onRequestStoragePermission,
+                    onAddFolder = onAddFolder,
+                    onOpenDocument = onOpenDocument,
+                    onShareDocument = onShareDocument,
+                    onRenameDocument = onRenameDocument,
+                    onDeleteDocument = onDeleteDocument,
+                    onSettingsClick = onSettingsClick,
                     modifier = Modifier.navigationBarsPadding()
                 )
                 DocTab.RECENT -> RecentScreen(
@@ -2472,89 +2611,90 @@ private fun DocoraApp(
                     selectedCategory = recentFilter,
                     listState = recentListState,
                     bottomInset = navBottomInset,
-                    onSelectCategory = { recentFilter = it },
-                    onOpenRecent = { item ->
-                        scope.launch {
-                            val uri = Uri.parse(item.uriString)
-                            val accessible = withContext(Dispatchers.IO) { repository.isUriAccessible(uri) }
-                            if (accessible) openUri(uri)
-                            else unavailableRecent = item
-                        }
-                    },
-                    onRemoveRecent = { item ->
-                        scope.launch {
-                            recentDocs = withContext(Dispatchers.IO) {
-                                repository.removeRecentDocument(item.uriString)
-                            }
-                        }
-                    },
-                    onClearAllRecent = {
-                        scope.launch {
-                            recentDocs = withContext(Dispatchers.IO) {
-                                repository.clearRecentDocuments()
-                            }
-                        }
-                    },
-                    onOpenPicker = {
-                        openDocumentLauncher.launch(SupportedFormatsSpec.openDocumentMimeTypes)
-                    },
-                    onSettingsClick = { showSettings = true },
+                    onSelectCategory = onSelectRecentFilter,
+                    onOpenRecent = onOpenRecent,
+                    onRemoveRecent = onRemoveRecent,
+                    onClearAllRecent = onClearAllRecent,
+                    onOpenPicker = onOpenDocumentClick,
+                    onSettingsClick = onSettingsClick,
                     modifier = Modifier.navigationBarsPadding()
-                )
-                }
-            }
-
-            CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
-                FloatingPillNavigation(
-                    selectedTab = selectedTab,
-                    onSelectTab = { selectedTab = it },
-                    modifier = Modifier.align(Alignment.BottomCenter)
                 )
             }
         }
-    }
 
+        CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
+            FloatingPillNavigation(
+                selectedTab = selectedTab,
+                onSelectTab = onSelectTab,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
+    }
+}
+
+@Composable
+private fun DocoraAppDialogs(
+    isDownloadingUpdate: Boolean,
+    availableUpdate: AppReleaseInfo?,
+    downloadedApk: File?,
+    currentVersion: String,
+    downloadBytes: Long,
+    downloadTotalBytes: Long,
+    showUpToDate: Boolean,
+    passwordPrompt: PasswordPromptState?,
+    busy: Boolean,
+    unavailableRecent: RecentDocument?,
+    openError: String?,
+    commandOutput: Pair<String, String>?,
+    onCancelDownload: () -> Unit,
+    onDownloadOrOpenUpdate: (AppReleaseInfo) -> Unit,
+    onInstallUpdate: (File) -> Unit,
+    onDismissUpdate: () -> Unit,
+    onDismissUpToDate: () -> Unit,
+    onDismissPassword: () -> Unit,
+    onSubmitPassword: (PasswordPromptState, String) -> Unit,
+    onDismissUnavailableRecent: () -> Unit,
+    onRemoveUnavailableRecent: (RecentDocument) -> Unit,
+    onDismissOpenError: () -> Unit,
+    onDismissCommandOutput: () -> Unit
+) {
     if (isDownloadingUpdate && availableUpdate != null) {
         DownloadProgressDialog(
-            versionName = availableUpdate!!.versionName,
+            versionName = availableUpdate.versionName,
             downloadedBytes = downloadBytes,
             totalBytes = downloadTotalBytes,
-            onCancel = {
-                downloadJob?.cancel()
-                isDownloadingUpdate = false
-            }
+            onCancel = onCancelDownload
         )
     } else if (availableUpdate != null) {
-        val release = availableUpdate!!
-        val apk = downloadedApk
         UpdateAvailableDialog(
-            release = release,
+            release = availableUpdate,
             currentVersion = currentVersion,
-            isDownloaded = apk != null && apk.exists(),
-            onDownloadOrOpen = { startUpdateDownload(release) },
+            isDownloaded = downloadedApk != null && downloadedApk.exists(),
+            onDownloadOrOpen = { onDownloadOrOpenUpdate(availableUpdate) },
             onInstall = {
-                if (apk != null && apk.exists()) {
-                    installOrRequestPermission(apk)
+                if (downloadedApk != null && downloadedApk.exists()) {
+                    onInstallUpdate(downloadedApk)
                 }
             },
-            onDismiss = {
-                availableUpdate = null
-                downloadedApk = null
-            }
+            onDismiss = onDismissUpdate
         )
     }
 
     if (showUpToDate) {
         UpToDateDialog(
             currentVersion = currentVersion,
-            onDismiss = { showUpToDate = false }
+            onDismiss = onDismissUpToDate
         )
     }
 
     passwordPrompt?.let { prompt ->
-        var passwordDraft by remember(prompt.path, prompt.wrongPassword) { mutableStateOf("") }
+        val passwordState = rememberTextFieldState("")
+        LaunchedEffect(prompt.path, prompt.wrongPassword) {
+            passwordState.edit { replace(0, length, "") }
+        }
+        val passwordDraft = passwordState.text.toString()
         AlertDialog(
-            onDismissRequest = { passwordPrompt = null },
+            onDismissRequest = onDismissPassword,
             containerColor = DocoraColors.Surface,
             shape = RoundedCornerShape(22.dp),
             title = { Text(stringResource(R.string.dialog_password_title), style = MaterialTheme.typography.titleLarge) },
@@ -2566,12 +2706,9 @@ private fun DocoraApp(
                         color = DocoraColors.TextSecondary
                     )
                     Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = passwordDraft,
-                        onValueChange = { passwordDraft = it },
+                    OutlinedSecureTextField(
+                        state = passwordState,
                         label = { Text(stringResource(R.string.dialog_password_label)) },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
                         isError = prompt.wrongPassword,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -2588,27 +2725,18 @@ private fun DocoraApp(
             confirmButton = {
                 TextButton(
                     enabled = passwordDraft.isNotEmpty() && !busy,
-                    onClick = {
-                        openCopiedDocument(
-                            uri = prompt.uri,
-                            path = prompt.path,
-                            name = prompt.name,
-                            sizeBytes = prompt.sizeBytes,
-                            ext = prompt.extension,
-                            password = passwordDraft
-                        )
-                    }
+                    onClick = { onSubmitPassword(prompt, passwordDraft) }
                 ) { Text(stringResource(R.string.action_open)) }
             },
             dismissButton = {
-                TextButton(onClick = { passwordPrompt = null }) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(onClick = onDismissPassword) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }
 
     unavailableRecent?.let { item ->
         AlertDialog(
-            onDismissRequest = { unavailableRecent = null },
+            onDismissRequest = onDismissUnavailableRecent,
             containerColor = DocoraColors.Surface,
             shape = RoundedCornerShape(22.dp),
             title = { Text(stringResource(R.string.dialog_file_unavailable_title), style = MaterialTheme.typography.titleLarge) },
@@ -2619,33 +2747,25 @@ private fun DocoraApp(
                 )
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        val target = item
-                        unavailableRecent = null
-                        scope.launch {
-                            recentDocs = withContext(Dispatchers.IO) {
-                                repository.removeRecentDocument(target.uriString)
-                            }
-                        }
-                    }
-                ) { Text(stringResource(R.string.recent_remove), color = DocoraColors.Error) }
+                TextButton(onClick = { onRemoveUnavailableRecent(item) }) {
+                    Text(stringResource(R.string.recent_remove), color = DocoraColors.Error)
+                }
             },
             dismissButton = {
-                TextButton(onClick = { unavailableRecent = null }) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(onClick = onDismissUnavailableRecent) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }
 
     openError?.let { message ->
         AlertDialog(
-            onDismissRequest = { openError = null },
+            onDismissRequest = onDismissOpenError,
             containerColor = DocoraColors.Surface,
             shape = RoundedCornerShape(22.dp),
             title = { Text(stringResource(R.string.dialog_action_unavailable_title), style = MaterialTheme.typography.titleLarge) },
             text = { Text(message, style = MaterialTheme.typography.bodyLarge) },
             confirmButton = {
-                TextButton(onClick = { openError = null }) { Text(stringResource(R.string.action_ok)) }
+                TextButton(onClick = onDismissOpenError) { Text(stringResource(R.string.action_ok)) }
             }
         )
     }
@@ -2654,7 +2774,7 @@ private fun DocoraApp(
         ReadableOutputDialog(
             title = title,
             body = body,
-            onDismiss = { commandOutput = null }
+            onDismiss = onDismissCommandOutput
         )
     }
 }

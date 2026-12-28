@@ -48,6 +48,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -77,6 +80,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -119,8 +123,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
@@ -500,7 +502,7 @@ fun DocumentViewerScreen(
                     onTapCell = { row, col, _ -> onExcelTapCell(row, col) },
                     onDoubleTapCell = { row, col, _ ->
                         onExcelDoubleTapCell(row, col)
-                        runCatching { formulaFocusRequester.requestFocus() }
+                        runCatching { formulaFocusRequester.requestFocus() }.let {}
                     },
                     onSelectRowHeader = onExcelSelectRow,
                     onSelectColHeader = onExcelSelectCol,
@@ -1365,7 +1367,7 @@ fun DocumentViewerScreen(
             onSelectFunction = { fn ->
                 excelFormulaInput = "=${fn.name}("
                 excelShowFunctionPicker = false
-                runCatching { formulaFocusRequester.requestFocus() }
+                runCatching { formulaFocusRequester.requestFocus() }.let {}
             },
             onQuickAutoSum = { fn ->
                 excelShowFunctionPicker = false
@@ -1565,20 +1567,38 @@ private fun PdfFormFillerDialog(
                                 }
                             }
                             else -> {
-                                OutlinedTextField(
-                                    value = textValues[field].orEmpty(),
-                                    onValueChange = { next ->
+                                if (w.password) {
+                                    val passwordState = rememberTextFieldState(textValues[field].orEmpty())
+                                    LaunchedEffect(passwordState.text) {
+                                        val next = passwordState.text.toString()
                                         val max = w.maxLength
-                                        textValues[field] = if (max != null && max > 0) next.take(max) else next
-                                    },
-                                    enabled = !w.readOnly,
-                                    label = { Text("$field (p.${w.page + 1})") },
-                                    singleLine = !w.multiline,
-                                    minLines = if (w.multiline) 2 else 1,
-                                    maxLines = 4,
-                                    visualTransformation = if (w.password) PasswordVisualTransformation() else VisualTransformation.None,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+                                        val clamped = if (max != null && max > 0) next.take(max) else next
+                                        if (clamped != next) {
+                                            passwordState.edit { replace(0, length, clamped) }
+                                        }
+                                        textValues[field] = clamped
+                                    }
+                                    OutlinedSecureTextField(
+                                        state = passwordState,
+                                        enabled = !w.readOnly,
+                                        label = { Text("$field (p.${w.page + 1})") },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                } else {
+                                    OutlinedTextField(
+                                        value = textValues[field].orEmpty(),
+                                        onValueChange = { next ->
+                                            val max = w.maxLength
+                                            textValues[field] = if (max != null && max > 0) next.take(max) else next
+                                        },
+                                        enabled = !w.readOnly,
+                                        label = { Text("$field (p.${w.page + 1})") },
+                                        singleLine = !w.multiline,
+                                        minLines = if (w.multiline) 2 else 1,
+                                        maxLines = 4,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
                             }
                         }
                     }
@@ -1835,17 +1855,21 @@ private fun ViewerSearchTopBar(
                 modifier = Modifier.size(20.dp)
             )
             Spacer(Modifier.width(8.dp))
+            val queryState = remember(query) { TextFieldState(query) }
+            LaunchedEffect(queryState.text) {
+                val next = queryState.text.toString()
+                if (next != query) onQueryChange(next)
+            }
             BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                singleLine = true,
+                state = queryState,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 textStyle = TextStyle(color = Color.White, fontSize = 15.sp),
                 cursorBrush = SolidColor(Color.White),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+                onKeyboardAction = { onSearch() },
                 modifier = Modifier.weight(1f),
-                decorationBox = { inner ->
-                    if (query.isEmpty()) {
+                decorator = { inner ->
+                    if (queryState.text.isEmpty()) {
                         Text("Search document…", color = ViewerMutedText, fontSize = 15.sp)
                     }
                     inner()
