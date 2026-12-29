@@ -2844,19 +2844,26 @@ private fun parsePdfWidgetsJson(raw: String): List<PdfFormWidget> {
     }
 }
 
+private const val MAX_CANVAS_BITMAP_BYTES = 64L * 1024L * 1024L
+private const val MAX_CANVAS_BITMAP_EDGE = 4096
+
 private fun RenderedPage.toBitmap(): Bitmap {
-    val output = Bitmap.createBitmap(width.toInt(), height.toInt(), Bitmap.Config.ARGB_8888)
-    val pixels = IntArray(width.toInt() * height.toInt())
-    for (index in pixels.indices) {
-        val offset = index * 4
-        val red = rgba[offset].toInt() and 0xff
-        val green = rgba[offset + 1].toInt() and 0xff
-        val blue = rgba[offset + 2].toInt() and 0xff
-        val alpha = rgba[offset + 3].toInt() and 0xff
-        pixels[index] = (alpha shl 24) or (red shl 16) or (green shl 8) or blue
+    val w = width.toInt()
+    val h = height.toInt()
+    val output = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    output.copyPixelsFromBuffer(java.nio.ByteBuffer.wrap(rgba))
+    val bytes = w.toLong() * h.toLong() * 4L
+    if (bytes <= MAX_CANVAS_BITMAP_BYTES && w <= MAX_CANVAS_BITMAP_EDGE && h <= MAX_CANVAS_BITMAP_EDGE) {
+        return output
     }
-    output.setPixels(pixels, 0, width.toInt(), 0, 0, width.toInt(), height.toInt())
-    return output
+    val edgeScale = MAX_CANVAS_BITMAP_EDGE.toDouble() / maxOf(w, h).toDouble()
+    val areaScale = kotlin.math.sqrt(MAX_CANVAS_BITMAP_BYTES.toDouble() / bytes.toDouble())
+    val scale = minOf(edgeScale, areaScale).coerceAtMost(1.0)
+    val scaledW = (w * scale).toInt().coerceAtLeast(1)
+    val scaledH = (h * scale).toInt().coerceAtLeast(1)
+    val scaled = Bitmap.createScaledBitmap(output, scaledW, scaledH, true)
+    if (scaled !== output) output.recycle()
+    return scaled
 }
 
 internal fun cellReference(row: Int, column: Int): String {

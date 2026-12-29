@@ -4,8 +4,11 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -114,6 +117,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -152,7 +156,11 @@ import com.sipun.docora.ui.theme.docoraViewerGlassBorder
 import com.sipun.docora.ui.theme.docoraViewerGlassColor
 import io.github.itshedimisawi.vitro.rememberGlassBackdrop
 import java.util.Locale
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.sqrt
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -2309,8 +2317,62 @@ private fun DockToolButton(
     }
 }
 
+internal const val MIN_PDF_ZOOM = 1f
+internal const val MAX_PDF_ZOOM = 4f
+internal const val ZOOM_ACTIVE_THRESHOLD = 1.02f
+internal const val MAX_PDF_RENDER_SCALE = 3.0f
+internal const val MAX_PDF_BITMAP_PIXELS = 12_000_000f
+internal const val MAX_PDF_BITMAP_EDGE = 4096f
+
+internal fun clampRenderScaleForPage(
+    requestedScale: Float,
+    pageWidthPt: Float,
+    pageHeightPt: Float
+): Float {
+    val w = pageWidthPt.coerceAtLeast(1f)
+    val h = pageHeightPt.coerceAtLeast(1f)
+    val edgeCap = MAX_PDF_BITMAP_EDGE / maxOf(w, h)
+    val areaCap = sqrt(MAX_PDF_BITMAP_PIXELS / (w * h))
+    return requestedScale.coerceAtMost(minOf(edgeCap, areaCap)).coerceAtLeast(0.25f)
+}
+
+internal fun clampPdfPan(
+    x: Float,
+    y: Float,
+    zoom: Float,
+    width: Int,
+    height: Int
+): Pair<Float, Float> {
+    if (zoom <= ZOOM_ACTIVE_THRESHOLD) return 0f to 0f
+    val maxX = ((zoom - 1f) * width / 2f).coerceAtLeast(0f)
+    val maxY = ((zoom - 1f) * height / 2f).coerceAtLeast(0f)
+    return x.coerceIn(-maxX, maxX) to y.coerceIn(-maxY, maxY)
+}
+
+internal fun targetRenderScaleForZoom(zoom: Float): Float =
+    (1.5f * zoom).coerceIn(1.5f, MAX_PDF_RENDER_SCALE)
+
+internal fun shouldRerenderPage(
+    currentVersion: Int,
+    currentScale: Float,
+    targetVersion: Int,
+    targetScale: Float
+): Boolean = currentVersion != targetVersion || abs(targetScale - currentScale) > 0.35f
+
+internal fun consumePanTowardZero(dy: Float, panY: Float): Pair<Float, Float> = when {
+    panY > 0f && dy < 0f -> {
+        val used = (-dy).coerceAtMost(panY)
+        (panY - used) to (dy + used)
+    }
+    panY < 0f && dy > 0f -> {
+        val used = dy.coerceAtMost(-panY)
+        (panY + used) to (dy - used)
+    }
+    else -> panY to dy
+}
+
 @Composable
-private fun ContinuousPageReader(
+internal fun ContinuousPageReader(
     pageCount: Int,
     renderVersion: Int,
     listState: LazyListState,
@@ -2337,39 +2399,46 @@ private fun ContinuousPageReader(
     onAddInkStroke: (Int, List<Offset>) -> Unit
 ) {
     val pageBitmaps = remember { mutableStateMapOf<Int, Triple<Int, Float, Bitmap?>>() }
-    var targetZoom by remember { mutableFloatStateOf(1f) }
+    val zoomAnim = remember { Animatable(MIN_PDF_ZOOM) }
+    var settledZoom by remember { mutableFloatStateOf(MIN_PDF_ZOOM) }
     var isPinching by remember { mutableStateOf(false) }
-    val zoom by animateFloatAsState(
-        targetValue = targetZoom,
-        animationSpec = spring(stiffness = if (isPinching) Spring.StiffnessHigh else Spring.StiffnessMediumLow),
-        label = "pageZoom"
-    )
     var settledRenderScale by remember { mutableFloatStateOf(1.5f) }
     var panX by remember { mutableFloatStateOf(0f) }
     var panY by remember { mutableFloatStateOf(0f) }
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     val scope = rememberCoroutineScope()
+    var flingJob by remember { mutableStateOf<Job?>(null) }
+    val isZoomed by remember { derivedStateOf { zoomAnim.value > ZOOM_ACTIVE_THRESHOLD } }
 
     var activeSelectionPage by remember(pdfToolMode) { mutableStateOf<Int?>(null) }
     var activeSelectionRects by remember(pdfToolMode) { mutableStateOf<List<Float>>(emptyList()) }
     var activeInkPage by remember(pdfToolMode) { mutableStateOf<Int?>(null) }
     var activeInkStroke by remember(pdfToolMode) { mutableStateOf<List<Offset>>(emptyList()) }
 
-    LaunchedEffect(targetZoom, isPinching) {
+    LaunchedEffect(settledZoom, isPinching) {
         if (!isPinching) {
-            kotlinx.coroutines.delay(140)
-            val desired = (1.5f * targetZoom).coerceIn(1.5f, 4.5f)
-            if (kotlin.math.abs(desired - settledRenderScale) > 0.35f) {
+            delay(180)
+            val desired = targetRenderScaleForZoom(settledZoom)
+            if (abs(desired - settledRenderScale) > 0.35f) {
                 settledRenderScale = desired
             }
         }
     }
 
-    fun clampPan(x: Float, y: Float, z: Float): Pair<Float, Float> {
-        if (z <= 1.02f) return 0f to 0f
-        val maxX = ((z - 1f) * containerSize.width / 2f).coerceAtLeast(0f)
+    fun clampPan(x: Float, y: Float, z: Float): Pair<Float, Float> =
+        clampPdfPan(x, y, z, containerSize.width, containerSize.height)
+
+    fun applyZoomedVerticalDrag(dy: Float, z: Float) {
+        if (dy == 0f || z <= ZOOM_ACTIVE_THRESHOLD) return
         val maxY = ((z - 1f) * containerSize.height / 2f).coerceAtLeast(0f)
-        return x.coerceIn(-maxX, maxX) to y.coerceIn(-maxY, maxY)
+        val (afterCenterPan, remainingDy) = consumePanTowardZero(dy, panY)
+        val consumedList = if (remainingDy != 0f) {
+            listState.dispatchRawDelta(-remainingDy / z)
+        } else {
+            0f
+        }
+        val leftoverScreenDy = remainingDy + consumedList * z
+        panY = (afterCenterPan + leftoverScreenDy).coerceIn(-maxY, maxY)
     }
 
     Box(
@@ -2380,14 +2449,38 @@ private fun ContinuousPageReader(
                 if (pdfToolMode == PdfToolMode.NONE && (!isWord || !wordEditMode)) {
                     detectTapGestures(
                         onTap = { onToggleChrome() },
-                        onDoubleTap = {
+                        onDoubleTap = { tapOffset ->
+                            flingJob?.cancel()
                             isPinching = false
-                            if (targetZoom > 1.2f) {
-                                targetZoom = 1f
-                                panX = 0f
-                                panY = 0f
+                            val current = zoomAnim.value
+                            val target = if (current > 1.2f) MIN_PDF_ZOOM else 2.2f
+                            val (targetPanX, targetPanY) = if (target <= ZOOM_ACTIVE_THRESHOLD) {
+                                0f to 0f
                             } else {
-                                targetZoom = 2.2f
+                                clampPan(
+                                    (containerSize.width / 2f - tapOffset.x) * (target - 1f),
+                                    (containerSize.height / 2f - tapOffset.y) * (target - 1f),
+                                    target
+                                )
+                            }
+                            settledZoom = target
+                            scope.launch {
+                                val startX = panX
+                                val startY = panY
+                                val startZ = current
+                                zoomAnim.animateTo(
+                                    targetValue = target,
+                                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                                ) {
+                                    val fraction = if (target == startZ) 1f else (value - startZ) / (target - startZ)
+                                    val (cx, cy) = clampPan(
+                                        startX + (targetPanX - startX) * fraction,
+                                        startY + (targetPanY - startY) * fraction,
+                                        value
+                                    )
+                                    panX = cx
+                                    panY = cy
+                                }
                             }
                         }
                     )
@@ -2396,26 +2489,37 @@ private fun ContinuousPageReader(
             .pointerInput(pdfToolMode) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
+                    flingJob?.cancel()
+                    val velocityTracker = VelocityTracker()
+                    var didDragZoomed = false
+                    var didPinch = false
                     do {
                         val event = awaitPointerEvent()
                         val pressed = event.changes.count { it.pressed }
                         if (pressed >= 2) {
                             isPinching = true
+                            didPinch = true
                             val zoomChange = event.calculateZoom()
                             val panChange = event.calculatePan()
-                            val newZoom = (targetZoom * zoomChange).coerceIn(1f, 4f)
+                            val newZoom = (zoomAnim.value * zoomChange).coerceIn(MIN_PDF_ZOOM, MAX_PDF_ZOOM)
                             val (clampedX, clampedY) = clampPan(panX + panChange.x, panY + panChange.y, newZoom)
-                            targetZoom = newZoom
+                            scope.launch { zoomAnim.snapTo(newZoom) }
                             panX = clampedX
                             panY = clampedY
                             event.changes.forEach { it.consume() }
-                        } else if (pdfToolMode == PdfToolMode.NONE && pressed == 1 && targetZoom > 1.02f) {
+                        } else if (pdfToolMode == PdfToolMode.NONE && pressed == 1 && zoomAnim.value > ZOOM_ACTIVE_THRESHOLD) {
                             isPinching = false
                             val panChange = event.calculatePan()
                             if (panChange != Offset.Zero) {
-                                val (clampedX, clampedY) = clampPan(panX + panChange.x, panY + panChange.y, targetZoom)
+                                didDragZoomed = true
+                                val primary = event.changes.firstOrNull { it.pressed }
+                                if (primary != null) {
+                                    velocityTracker.addPosition(primary.uptimeMillis, primary.position)
+                                }
+                                val curZoom = zoomAnim.value
+                                val (clampedX, _) = clampPan(panX + panChange.x, panY, curZoom)
                                 panX = clampedX
-                                panY = clampedY
+                                applyZoomedVerticalDrag(panChange.y, curZoom)
                                 event.changes.forEach { it.consume() }
                             }
                         } else {
@@ -2423,32 +2527,54 @@ private fun ContinuousPageReader(
                         }
                     } while (event.changes.any { it.pressed })
                     isPinching = false
+                    if (didPinch) {
+                        settledZoom = zoomAnim.value
+                    }
+                    if (didDragZoomed && pdfToolMode == PdfToolMode.NONE && zoomAnim.value > ZOOM_ACTIVE_THRESHOLD) {
+                        val vy = velocityTracker.calculateVelocity().y
+                        if (abs(vy) > 120f) {
+                            val z = zoomAnim.value
+                            val decay = exponentialDecay<Float>(frictionMultiplier = 1.1f)
+                            flingJob = scope.launch {
+                                var prev = 0f
+                                AnimationState(initialValue = 0f, initialVelocity = vy)
+                                    .animateDecay(decay) {
+                                        val delta = value - prev
+                                        prev = value
+                                        applyZoomedVerticalDrag(delta, z)
+                                    }
+                            }
+                        }
+                    }
                 }
             }
     ) {
         LazyColumn(
             state = listState,
-            userScrollEnabled = pdfToolMode == PdfToolMode.NONE && targetZoom <= 1.02f,
+            userScrollEnabled = pdfToolMode == PdfToolMode.NONE && !isZoomed,
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer(
-                    scaleX = zoom,
-                    scaleY = zoom,
-                    translationX = panX,
+                .graphicsLayer {
+                    val z = zoomAnim.value
+                    scaleX = z
+                    scaleY = z
+                    translationX = panX
                     translationY = panY
-                ),
+                },
             contentPadding = PaddingValues(top = 78.dp, bottom = 112.dp, start = 4.dp, end = 4.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(pageCount) { pageIndex ->
-                LaunchedEffect(pageIndex, renderVersion, settledRenderScale) {
+                val pagePt = pageSizes.getOrNull(pageIndex) ?: PdfPageSize(612f, 792f, 0)
+                val targetScale = clampRenderScaleForPage(settledRenderScale, pagePt.width, pagePt.height)
+                LaunchedEffect(pageIndex, renderVersion, targetScale) {
                     val existing = pageBitmaps[pageIndex]
-                    if (existing == null || existing.first != renderVersion || kotlin.math.abs(existing.second - settledRenderScale) > 0.35f) {
-                        val bmp = renderPage(pageIndex, settledRenderScale)
+                    if (existing == null || shouldRerenderPage(existing.first, existing.second, renderVersion, targetScale)) {
+                        val bmp = renderPage(pageIndex, targetScale)
                         if (bmp != null) {
-                            pageBitmaps[pageIndex] = Triple(renderVersion, settledRenderScale, bmp)
+                            pageBitmaps[pageIndex] = Triple(renderVersion, targetScale, bmp)
                         } else if (existing == null) {
-                            pageBitmaps[pageIndex] = Triple(renderVersion, settledRenderScale, null)
+                            pageBitmaps[pageIndex] = Triple(renderVersion, targetScale, null)
                         }
                     }
                 }
@@ -2456,7 +2582,6 @@ private fun ContinuousPageReader(
                 val entry = pageBitmaps[pageIndex]
                 val bmp = entry?.third
                 var pageBoxPx by remember { mutableStateOf(IntSize.Zero) }
-                val pagePt = pageSizes.getOrNull(pageIndex) ?: PdfPageSize(612f, 792f, 0)
 
                 fun pxToPt(px: Offset): Offset {
                     val w = pageBoxPx.width.coerceAtLeast(1)
